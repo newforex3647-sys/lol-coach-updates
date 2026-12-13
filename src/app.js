@@ -1062,3 +1062,23 @@ if(window.LolClient){window.LolClient.liveClient().probe().then(function(r){
   var el=$('conn-state');if(el)el.textContent=window.LolClient.STATE_LABELS[r.state]+(r.reason?'（'+r.reason+'）':'');
 });}
 })();
+
+// Home: always-visible record + recent matches.
+(function(){
+  var home=$('page-home'); if(!home) return;
+  var panel=document.createElement('div');
+  panel.className='card'; panel.innerHTML='<h3>我的戰績與對戰紀錄</h3><div id="home-record">讀取中…</div>';
+  home.appendChild(panel);
+  function load(){
+    window.LolLcu.get('/player').then(function(d){
+      if(!d||d.error){ $('home-record').textContent='連上 LOL 後自動顯示。'; return; }
+      var rank=(d.ranked&&d.ranked.tier)?d.ranked.tier+' '+d.ranked.division+' · '+d.ranked.lp+' LP':'未定級';
+      var wr=d.recent?('近 '+d.recent.games+' 場勝率 '+d.recent.winRate+'%'):'';
+      var rows=(d.matches||[]).slice(0,10).map(function(m){
+        return '<p>'+(m.win?'🟢 勝':'🔴 敗')+' '+esc(m.championName||'')+' '+m.kills+'/'+m.deaths+'/'+m.assists+'</p>';
+      }).join('');
+      $('home-record').innerHTML='<p><strong>'+esc(d.summonerName||'')+'</strong> · '+rank+' · '+wr+'</p>'+rows;
+    }).catch(function(){});
+  }
+  load(); setInterval(load,60000);
+})();
