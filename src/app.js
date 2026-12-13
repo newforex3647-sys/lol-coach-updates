@@ -1260,5 +1260,5 @@ if(window.LolClient){window.LolClient.liveClient().probe().then(function(r){
     });
   }
   render('bottom');
-  page.insertBefore(panel, page.firstChild);
+  setTimeout(function(){ page.insertBefore(panel, page.firstChild); },1200);
 })();
