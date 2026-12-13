@@ -26,7 +26,7 @@
     var out = [];
     nextSpawns(gameTime, events).forEach(function (o) {
       [60, 30].forEach(function (t) {
-        if (o.secondsLeft <= t && o.secondsLeft > t - 6) {
+        if (o.secondsLeft <= t && o.secondsLeft > t - 2) {
           out.push({ id:o.key + '-' + Math.round(o.nextSpawn) + '-' + t,
             text:o.label + '將在 ' + t + ' 秒後刷新，準備視野與站位。' });
         }

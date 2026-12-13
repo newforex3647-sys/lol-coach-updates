@@ -330,7 +330,7 @@ window.__speakCfg=function(u){
           var key='cs-'+Math.floor(t/300);
           if(pace&&!spoken[key]&&speak(pace)!==false){ spoken[key]=1; }
         }).catch(function(){});
-      },5000);
+      },1000);
     } else { clearInterval(voiceTimer); try{speechSynthesis.cancel();}catch(e){} status('語音提醒已關閉。'); }
   });
 })();
