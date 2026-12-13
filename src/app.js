@@ -970,7 +970,16 @@ window.__speakCfg=function(u){
       var s=window.LolCompanion.champSelectSummary(session,byKey);
       if(!s) { panel.style.display='none'; return; }
       var me=s.myTeam.find(function(p){return p.isMe;});
-      if(!me||!me.championId){ panel.style.display='none'; return; }
+      if(!me){ panel.style.display='none'; return; }
+      if(!me.championId){
+        var posZh={top:'上路',jungle:'打野',middle:'中路',bottom:'下路',utility:'輔助'}[me.position]||'下路';
+        panel.style.display='block';
+        $('champ-guide').innerHTML='<p>你這局是 <strong>'+posZh+'</strong>，版本強勢推薦（編輯精選，非勝率資料）：</p>'
+         +window.LolCompanion.lanePicks(me.position).map(function(n){
+           return '<p>• <strong>'+esc(n)+'</strong></p>';}).join('')
+         +'<p class="sub">選定英雄後，這裡會換成該英雄的裝備與符文推薦。</p>';
+        return;
+      }
       var champ=byKey[String(me.championId)];
       var g=window.LolCompanion.guideFor(champ);
       var preset=window.LolCompanion.presetFor(champ);
@@ -1010,7 +1019,6 @@ window.__speakCfg=function(u){
      +'<input type="checkbox" id="'+id+'"></label>';
   }
   panel.innerHTML='<h3>自動化設定</h3>'
-   +row('auto-accept2','自動接受對局','排到玩家時自動確認（延遲在首頁設定 0–10 秒）')
    +row('auto-honor','自動點讚','遊戲結束時自動點讚（需結算畫面支援，實驗功能）')
    +row('auto-lobby','返回房間','對局結束後自動返回房間（實驗功能）')
    +row('auto-queue','自動匹配','在房間時自動開始匹配（實驗功能，預設關閉）')

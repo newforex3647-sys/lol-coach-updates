@@ -267,7 +267,14 @@
     if (!out.length) out.push('對線以補兵與視野為主，等打野來再打。');
     return out;
   }
+  // Curated lane picks (editorial, not win-rate data).
+  var LANE_PICKS = {
+    top:['達瑞斯','菲歐拉','賈克斯'], jungle:['李星','菲艾','卡力斯'],
+    middle:['阿璃','犽宿','奧莉安娜'], bottom:['吉茵珂絲','凱莎','伊澤瑞爾'],
+    utility:['瑟雷西','露璐','納帝魯斯'] };
+  function lanePicks(position){ return LANE_PICKS[position] || LANE_PICKS.bottom; }
   var api = { snapshot:snapshot, commentary:commentary, answerLive:answerLive,
+    lanePicks:lanePicks,
     matchupAdvice:matchupAdvice,
     guideFor:guideFor,
     presetFor:presetFor,
