@@ -1200,3 +1200,19 @@ if(window.LolClient){window.LolClient.liveClient().probe().then(function(r){
     if(c.textContent.indexOf('遊戲狀態')>=0 && c.textContent.indexOf('Live Client 無回應')>=0) c.style.display='none';
   });
 })();
+
+// Champ select priority: paired info first, switches last.
+(function(){
+  var home=$('page-home'); if(!home) return;
+  function reorder(){
+    var cards=Array.prototype.slice.call(home.children);
+    function find(t){ return cards.find(function(c){return c.textContent.indexOf(t)>=0;}); }
+    var cs=find('選角即時狀況'), lane=find('各路線對位勝率');
+    var hero=cards[0];
+    if(lane) home.insertBefore(lane, hero.nextSibling);
+    if(cs) home.insertBefore(cs, hero.nextSibling);
+    var quick=home.querySelector('.quick');
+    if(quick && quick.parentNode) home.appendChild(quick.parentNode===home?quick:quick);
+  }
+  setTimeout(reorder,1000); setInterval(reorder,5000);
+})();
