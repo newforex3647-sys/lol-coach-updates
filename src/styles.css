@@ -53,3 +53,12 @@ nav button{border-radius:12px}
 nav button.active{background:linear-gradient(90deg,rgba(45,212,191,.18),transparent)}
 h1{letter-spacing:.02em}
 .grid .card{margin-bottom:0}
+/* Layout polish v2 */
+main{max-width:1280px;margin:0 auto}
+.quick{grid-template-columns:repeat(4,1fr)}
+@media(max-width:1100px){.quick{grid-template-columns:repeat(2,1fr)}}
+.quick .card{margin:0;display:flex;align-items:center;gap:10px}
+.status-hero{font-size:26px}
+.card h3{font-size:15px;letter-spacing:.06em;text-transform:none}
+.grid{grid-template-columns:repeat(5,1fr)}
+@media(max-width:1100px){.grid{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}}
