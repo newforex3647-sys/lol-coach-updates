@@ -490,6 +490,10 @@ window.__speakCfg=function(u){
       panel.style.display='block';
       var advice=window.LolCompanion.champSelectAdvice(s, SNAP?SNAP.champions:[]);
       $('home-cs').innerHTML='<p class="status-hero">選角中 · 剩餘約 '+s.timeLeft+' 秒</p>'
+       +'<h3 style="color:#ff6b6b">敵方英雄</h3><p>'
+       +((s.theirTeam||[]).filter(function(p){return p.championId;})
+         .map(function(p){return esc(p.championName);}).join('、')||'尚未選出')+'</p>'
+       +'<h3 style="color:#4da3ff">我方英雄</h3>'
        +'<table><tr><th>隊友</th><th>位置</th><th>英雄</th></tr>'
        +s.myTeam.map(function(p){return '<tr><td>'+(p.isMe?'你':'隊友')+'</td><td>'+esc(p.position||'—')+'</td><td>'+esc(p.championName)+'</td></tr>';}).join('')
        +'</table><p class="sub">我方 Ban：'+esc(s.myBans.join('、')||'無')+'｜敵方 Ban：'+esc(s.theirBans.join('、')||'無')+'</p>'
