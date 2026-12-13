@@ -1212,7 +1212,7 @@ if(window.LolClient){window.LolClient.liveClient().probe().then(function(r){
     if(lane) home.insertBefore(lane, hero.nextSibling);
     if(cs) home.insertBefore(cs, hero.nextSibling);
     var quick=home.querySelector('.quick');
-    if(quick && quick.parentNode) home.appendChild(quick.parentNode===home?quick:quick);
+    if(quick) home.appendChild(quick);
   }
   setTimeout(reorder,1000); setInterval(reorder,5000);
 })();
