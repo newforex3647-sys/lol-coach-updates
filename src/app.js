@@ -496,9 +496,14 @@ window.__speakCfg=function(u){
            var lane=window.LolCompanion.inferEnemyLane(p.championName);
            var tag=lane==='bottom'?'（推測下路 AD，你的對手）':'';
            return esc(p.championName)+tag;}).join('、')||'尚未選出')+'</p>'
-       +'<p class="sub">陣容搭配評估（啟發式估算，非真實勝率）：我方 '
-       +window.LolCompanion.compScore(s.myTeam||[])+' vs 敵方 '
-       +window.LolCompanion.compScore(s.theirTeam||[])+'</p>'
+       +(function(){var ms=window.LolCompanion.compScore(s.myTeam||[]),
+          es=window.LolCompanion.compScore(s.theirTeam||[]),
+          mp=Math.round(ms/(ms+es)*100);
+          return '<div style="font-size:22px;font-weight:800;margin:12px 0">雙方陣容搭配勝率估算：'
+           +'<span style="color:#4da3ff">我方 '+mp+'%</span> vs '
+           +'<span style="color:#ff6b6b">敵方 '+(100-mp)+'%</span></div>'
+           +'<div class="bar"><i style="width:'+mp+'%"></i></div>'
+           +'<p class="sub">依陣容完整度估算，非真實勝率資料</p>';})()
        +'<h3 style="color:#4da3ff">我方英雄</h3>'
        +'<table><tr><th>隊友</th><th>位置</th><th>英雄</th></tr>'
        +s.myTeam.map(function(p){return '<tr><td>'+(p.isMe?'你':'隊友')+'</td><td>'+esc(p.position||'—')+'</td><td>'+esc(p.championName)+'</td></tr>';}).join('')
@@ -908,7 +913,8 @@ window.__speakCfg=function(u){
       var an=window.LolCompanion.teamAnalysis(t);
       $('ingame-cards').innerHTML='<p><strong>裝備經濟：</strong>藍隊 '+an.orderGold+' vs 紅隊 '+an.chaosGold
         +'（差距 '+(an.goldDiff>=0?'+':'')+an.goldDiff+'）</p>'
-        +'<p><strong>團戰勝率估算（依裝備/人頭/等級/存活人數，非官方數據）：</strong>藍隊 '+an.orderWin+'% vs 紅隊 '+an.chaosWin+'%</p>'
+        +'<div style="font-size:22px;font-weight:800;margin:12px 0">團戰勝率估算：<span style="color:#4da3ff">藍隊 '+an.orderWin+'%</span> vs <span style="color:#ff6b6b">紅隊 '+an.chaosWin+'%</span></div>'
+        +'<div class="bar"><i style="width:'+an.orderWin+'%"></i></div>'
         +'<h3 style="color:#4da3ff">藍隊</h3><div class="grid">'
         +t.order.map(card).join('')+'</div><h3 style="color:#ff6b6b;margin-top:12px">紅隊</h3><div class="grid">'
         +t.chaos.map(card).join('')+'</div>';
