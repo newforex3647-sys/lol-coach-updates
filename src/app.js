@@ -1081,6 +1081,9 @@ window.__speakCfg=function(u){
    +row('auto-honor','自動點讚','遊戲結束時自動點讚（需結算畫面支援，實驗功能）')
    +row('auto-lobby','返回房間','對局結束後自動返回房間（實驗功能）')
    +row('auto-queue','自動匹配','在房間時自動開始匹配（實驗功能，預設關閉）')
+   +row('auto-runes','鎖定後自動套符文技能','選角鎖定英雄時自動套用推薦符文與召喚師技能')
+   +row('auto-voice','遊戲中自動語音提醒','小龍/巴龍/預示者 60 秒與 30 秒前播報')
+   +row('auto-companion','陪玩教練自動講評','遊戲中即時講評與陪玩互動')
    +'<p class="sub">實驗功能尚未實機驗證，開啟後若無反應屬正常，請回報我。</p>';
   auto.insertBefore(panel, auto.firstChild);
   var map={'auto-accept2':'tg-accept'};
