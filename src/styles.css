@@ -110,3 +110,6 @@ nav button{font-size:14px;padding:8px 10px}
 .sub{font-size:11px}
 body{font-size:14px}
 .big{font-size:22px}
+#ingame-cards .card{padding:6px 10px}
+.quick button{padding:8px 12px;font-size:14px}
+.card{padding:8px 12px}
