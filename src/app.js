@@ -504,10 +504,13 @@ window.__speakCfg=function(u){
            +'<span style="color:#ff6b6b">敵方 '+(100-mp)+'%</span></div>'
            +'<div class="bar"><i style="width:'+mp+'%"></i></div>'
            +'<p class="sub">依陣容完整度估算，非真實勝率資料</p>';})()
-       +'<h3 style="color:#4da3ff">我方英雄</h3>'
-       +'<table><tr><th>隊友</th><th>位置</th><th>英雄</th></tr>'
-       +s.myTeam.map(function(p){return '<tr><td>'+(p.isMe?'你':'隊友')+'</td><td>'+esc(p.position||'—')+'</td><td>'+esc(p.championName)+'</td></tr>';}).join('')
-       +'</table><p class="sub">我方 Ban：'+esc(s.myBans.join('、')||'無')+'｜敵方 Ban：'+esc(s.theirBans.join('、')||'無')+'</p>'
+       +s.myTeam.map(function(p,i){
+           var q=(s.theirTeam||[])[i]||{};
+           return '<div style="display:grid;grid-template-columns:1fr 110px 1fr;gap:12px;align-items:center;margin:8px 0">'
+             +'<div style="text-align:right;color:#4da3ff;font-weight:700">'+(p.isMe?'你 · ':'')+esc(p.championName||'未選')+'</div>'
+             +'<div style="text-align:center;font-weight:800">'+esc(p.position||'—')+'</div>'
+             +'<div style="color:#ff6b6b;font-weight:700">'+esc(q.championName||'未選')+'</div></div>';
+         }).join('')<p class="sub">我方 Ban：'+esc(s.myBans.join('、')||'無')+'｜敵方 Ban：'+esc(s.theirBans.join('、')||'無')+'</p>'
        +'<h3 style="margin-top:12px">教練建議</h3>'
        +advice.map(function(x){return '<p>• '+esc(x)+'</p>';}).join('');
     }).catch(function(){ panel.style.display='none'; });
