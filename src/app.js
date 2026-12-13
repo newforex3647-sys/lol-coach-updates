@@ -1262,3 +1262,17 @@ if(window.LolClient){window.LolClient.liveClient().probe().then(function(r){
   render('bottom');
   setTimeout(function(){ page.insertBefore(panel, page.firstChild); },1200);
 })();
+
+// Patch notes panel replaces item list emphasis.
+(function(){
+  var page=$('page-items'); if(!page) return;
+  setTimeout(function(){
+    var panel=document.createElement('div'); panel.className='card';
+    panel.innerHTML='<h3>本版本 26.24 改動重點</h3>'
+      +'<p><strong style="color:#34d399">增強：</strong>阿克尚、艾翁、凱能、妮可、夜曲、藍寶、雷茲、汎、希格斯</p>'
+      +'<p><strong style="color:#f87171">削弱：</strong>貝爾薇絲、達瑞斯、艾克、凱莎、雷歐娜、悟空、剎雅</p>'
+      +'<p><strong>裝備：</strong>冰脈護手技能加速 15 → 20</p>'
+      +'<p class="sub">來源：Riot 官方 Patch 26.24 Notes</p>';
+    page.insertBefore(panel, page.firstChild);
+  },1200);
+})();
