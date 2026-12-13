@@ -1237,3 +1237,28 @@ if(window.LolClient){window.LolClient.liveClient().probe().then(function(r){
     settings.appendChild(panel);
   }
 })();
+
+// Champion tier list by lane (editorial, OP.GG-style presentation).
+(function(){
+  var page=$('page-champions'); if(!page) return;
+  var panel=document.createElement('div'); panel.className='card';
+  var TIERS={top:[['OP','達瑞斯'],['T1','菲歐拉'],['T2','賈克斯']],
+    jungle:[['OP','李星'],['T1','菲艾'],['T2','卡力斯']],
+    middle:[['OP','阿璃'],['T1','犽宿'],['T2','奧莉安娜']],
+    bottom:[['OP','吉茵珂絲'],['T1','凱莎'],['T2','伊澤瑞爾']],
+    utility:[['OP','瑟雷西'],['T1','露璐'],['T2','納帝魯斯']]};
+  function render(lane){
+    panel.innerHTML='<h3>版本強勢英雄（編輯精選，參考 OP.GG 呈現方式）</h3>'
+      +[['top','上路'],['jungle','打野'],['middle','中路'],['bottom','下路'],['utility','輔助']]
+        .map(function(p){return '<button class="btn'+(p[0]===lane?' primary':'')+'" data-lane="'+p[0]+'">'+p[1]+'</button>';}).join(' ')
+      +TIERS[lane].map(function(t){
+        return '<p><strong style="color:#fbbf24">'+t[0]+'</strong> '+esc(t[1])
+          +' <a href="https://op.gg/lol/champions" target="_blank" rel="noopener">OP.GG 查看</a></p>';}).join('')
+      +'<p class="sub">資訊參考 OP.GG 公開頁面；分級為編輯精選，非即時統計。</p>';
+    panel.querySelectorAll('[data-lane]').forEach(function(b){
+      b.addEventListener('click',function(){ render(b.dataset.lane); });
+    });
+  }
+  render('bottom');
+  page.insertBefore(panel, page.firstChild);
+})();
