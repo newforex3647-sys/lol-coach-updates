@@ -88,3 +88,10 @@ nav button{font-size:16px;padding:11px 14px}
 /* Compact cards v5 */
 #ingame-cards .card{padding:10px 14px;font-size:14px}
 #ingame-cards .sub{font-size:12px}
+/* Compact v6 strong */
+body{font-size:14px}
+.card{padding:12px 16px;margin-bottom:10px}
+#ingame-cards .card{padding:8px 12px;font-size:13px;line-height:1.45}
+.quick button{padding:14px;font-size:17px}
+.status-hero{font-size:20px}
+h1{font-size:22px}
