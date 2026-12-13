@@ -891,7 +891,7 @@ window.__speakCfg=function(u){
      +(p.dead?' · 陣亡 '+p.respawn+'秒':'')+'</div>'
      +(rank?'<div class="sub">'+esc(rank.tier+' '+rank.division)+' '+rank.lp+'LP</div>':'')
      +(matches.length?'<div class="sub">近 '+matches.length+' 場勝率 '+Math.round(wins/matches.length*100)+'%</div>'
-       +matches.slice(0,3).map(function(m){
+       +matches.slice(0,0).map(function(m){
          return '<div class="sub '+(m.result==='W'?'win':'lose')+'">'+(m.result==='W'?'勝':'敗')+' '+esc(m.championName)+' '+m.k+'/'+m.d+'/'+m.a+'</div>';}).join(''):'')
      +(!rank&&!matches.length
        ?'<div class="sub">'+(d==='loading'?'牌位與近期戰績讀取中…':'牌位與近期戰績讀不到')+'</div>':'')
