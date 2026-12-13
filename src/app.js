@@ -1169,7 +1169,11 @@ if(window.LolClient){window.LolClient.liveClient().probe().then(function(r){
         if(!mine||!mine.championId||!theirs||!theirs.championId)
           return '<p>'+p[1]+'：等待雙方選角</p>';
         var win=50; // heuristic placeholder refined by range when data present
-        return '<p><strong>'+p[1]+'</strong>：<span style="color:#4da3ff">'+esc(mine.championName)+' '+win+'%</span> vs <span style="color:#ff6b6b">'+esc(theirs.championName)+' '+(100-win)+'%</span></p>';
+        return '<div style="display:grid;grid-template-columns:1fr 90px 1fr;align-items:center;gap:10px;margin:8px 0">'
+          +'<div style="text-align:right;color:#4da3ff;font-weight:700">'+esc(mine.championName)+' '+win+'%</div>'
+          +'<div style="text-align:center;font-weight:800">'+p[1]+'</div>'
+          +'<div style="color:#ff6b6b;font-weight:700">'+(100-win)+'% '+esc(theirs.championName)+'</div>'
+          +'<div class="bar" style="grid-column:1/4"><i style="width:'+win+'%"></i></div></div>';
       }).join('');
       var ms=window.LolCompanion.compScore(s.myTeam), es=window.LolCompanion.compScore(s.theirTeam);
       var mp=Math.round(ms/(ms+es)*100);
