@@ -917,7 +917,7 @@ window.__speakCfg=function(u){
         +'<div class="bar"><i style="width:'+an.orderWin+'%"></i></div>'
         +t.order.map(function(p,i){
             var q=t.chaos[i]||{};
-            var win=Math.max(35,Math.min(65,Math.round(50+((p.itemValue||0)-(q.itemValue||0))/200+(p.level-(q.level||0))*2)));
+            var win=Math.max(10,Math.min(90,Math.round(50+((p.itemValue||0)-(q.itemValue||0))/60+(p.level-(q.level||0))*4+((p.k-p.d)-((q.k||0)-(q.d||0)))*3)));
             return '<div style="display:grid;grid-template-columns:1fr 110px 1fr;gap:12px;align-items:stretch;margin:10px 0">'
               +card(p)
               +'<div style="text-align:center;align-self:center;font-weight:800">對位勝率<br><span style="color:#fbbf24;font-size:20px">'+win+'% : '+(100-win)+'%</span></div>'

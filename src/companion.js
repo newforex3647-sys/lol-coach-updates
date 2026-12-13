@@ -356,7 +356,7 @@
           alive:s.alive+(p.dead?0:1)}; },{gold:0,kills:0,level:0,alive:0}); }
       var o=agg(teams.order||[]), ch=agg(teams.chaos||[]);
       var diff=o.gold-ch.gold;
-      var score=50 + Math.max(-25,Math.min(25,diff/400)) + (o.kills-ch.kills)*1.5
+      var score=50 + Math.max(-35,Math.min(35,diff/150)) + (o.kills-ch.kills)*3
         + (o.level-ch.level)*1 + (o.alive-ch.alive)*6;
       score=Math.max(5,Math.min(95,Math.round(score)));
       return {orderGold:o.gold, chaosGold:ch.gold, goldDiff:diff,
