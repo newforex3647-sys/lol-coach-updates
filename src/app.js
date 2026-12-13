@@ -896,6 +896,7 @@ window.__speakCfg=function(u){
      +'<div class="sub">'+esc(p.champion)+' · 等級 '+p.level+' · '+p.k+'/'+p.d+'/'+p.a+' · 補兵 '+p.cs
      +(p.dead?' · 陣亡 '+p.respawn+'秒':'')+'</div>'
      +(rank?'<div class="sub">'+esc(rank.tier+' '+rank.division)+' '+rank.lp+'LP</div>':'')
+     +'<div class="sub">裝備價值 '+p.itemValue+' · '+(p.items||[]).slice(0,6).join('、')+'</div>'
      +(matches.length?'<div class="sub">近 '+matches.length+' 場勝率 '+Math.round(wins/matches.length*100)+'%</div>'
        +matches.slice(0,0).map(function(m){
          return '<div class="sub '+(m.result==='W'?'win':'lose')+'">'+(m.result==='W'?'勝':'敗')+' '+esc(m.championName)+' '+m.k+'/'+m.d+'/'+m.a+'</div>';}).join(''):'')
