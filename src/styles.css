@@ -124,3 +124,5 @@ nav button{font-size:13px;padding:6px 8px}
 .quick button small{display:none}
 .status-hero{font-size:16px}
 h1{font-size:18px;margin:2px 0 8px}
+/* Mirror right column */
+#ingame-cards > div > .card:last-child{text-align:right}
