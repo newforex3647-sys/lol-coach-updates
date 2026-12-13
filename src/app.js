@@ -1191,3 +1191,12 @@ if(window.LolClient){window.LolClient.liveClient().probe().then(function(r){
   }
   refresh(); setInterval(refresh,4000);
 })();
+
+// Hide demo stat cards on home; normal web font size.
+(function(){
+  var home=$('page-home'); if(!home) return;
+  Array.prototype.slice.call(home.querySelectorAll('.card')).forEach(function(c){
+    if(c.textContent.indexOf('示範')>=0 && c.textContent.indexOf('Demo')>=0) c.style.display='none';
+    if(c.textContent.indexOf('遊戲狀態')>=0 && c.textContent.indexOf('Live Client 無回應')>=0) c.style.display='none';
+  });
+})();
