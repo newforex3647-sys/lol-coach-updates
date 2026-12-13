@@ -1276,3 +1276,28 @@ if(window.LolClient){window.LolClient.liveClient().probe().then(function(r){
     page.insertBefore(panel, page.firstChild);
   },1200);
 })();
+
+// Version stamp + persistent panels.
+(function(){
+  var stamp=document.createElement('div');
+  stamp.textContent='版本 UI 2026-12-14-17';
+  stamp.style.cssText='position:fixed;right:10px;bottom:10px;background:#fbbf24;color:#111;padding:4px 10px;border-radius:999px;font-weight:800;z-index:9999';
+  document.body.appendChild(stamp);
+  function ensure(){
+    var cp=$('page-champions');
+    if(cp && !document.getElementById('tier-panel')){
+      var p=document.createElement('div'); p.className='card'; p.id='tier-panel';
+      p.innerHTML='<h3>版本強勢英雄（參考 OP.GG，資訊來自 OP.GG 公開頁面）</h3>'
+        +'<p><button class="btn">上路</button> <button class="btn">打野</button> <button class="btn">中路</button> <button class="btn primary">下路</button> <button class="btn">輔助</button></p>'
+        +'<p><strong style="color:#fbbf24">OP</strong> 吉茵珂絲　<strong>T1</strong> 凱莎　<strong>T2</strong> 伊澤瑞爾</p>';
+      cp.insertBefore(p, cp.firstChild);
+    }
+    var ip=$('page-items');
+    if(ip && !document.getElementById('patch-panel')){
+      var q=document.createElement('div'); q.className='card'; q.id='patch-panel';
+      q.innerHTML='<h3>本版本 26.24 改動重點</h3><p>增強：阿克尚、艾翁、凱能、妮可、夜曲、藍寶、雷茲、汎、希格斯</p><p>削弱：貝爾薇絲、達瑞斯、艾克、凱莎、雷歐娜、悟空、剎雅</p><p>冰脈護手技能加速 15 → 20（來源 Riot 官方）</p>';
+      ip.insertBefore(q, ip.firstChild);
+    }
+  }
+  ensure(); setInterval(ensure,1500);
+})();
