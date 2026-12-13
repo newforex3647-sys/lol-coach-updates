@@ -153,7 +153,8 @@
         k: s.kills || 0, d: s.deaths || 0, a: s.assists || 0,
         cs: s.creepScore || 0, dead: !!p.isDead,
         respawn: Math.round(p.respawnTimer || 0),
-        items: (p.items || []).map(function(i){ return i.displayName; }) };
+        items: (p.items || []).map(function(i){ return i.displayName; }),
+        itemValue: (p.items || []).reduce(function(s,i){ return s + (i.price || 0); }, 0) };
     }
     return { order: players.filter(function(p){return p.team==='ORDER';}).map(map),
              chaos: players.filter(function(p){return p.team==='CHAOS';}).map(map) };
@@ -349,6 +350,18 @@
     presetFor:presetFor,
     jungleWarnings:jungleWarnings, earlyGankWindow:earlyGankWindow,
     waveAdvice:waveAdvice, parseSpellUse:parseSpellUse, SPELL_CD:SPELL_CD,
+    teamAnalysis: function(teams){
+      function agg(list){ return list.reduce(function(s,p){
+        return {gold:s.gold+(p.itemValue||0), kills:s.kills+p.k, level:s.level+p.level,
+          alive:s.alive+(p.dead?0:1)}; },{gold:0,kills:0,level:0,alive:0}); }
+      var o=agg(teams.order||[]), ch=agg(teams.chaos||[]);
+      var diff=o.gold-ch.gold;
+      var score=50 + Math.max(-25,Math.min(25,diff/400)) + (o.kills-ch.kills)*1.5
+        + (o.level-ch.level)*1 + (o.alive-ch.alive)*6;
+      score=Math.max(5,Math.min(95,Math.round(score)));
+      return {orderGold:o.gold, chaosGold:ch.gold, goldDiff:diff,
+        orderWin:score, chaosWin:100-score};
+    },
     teamsFromLive:teamsFromLive, attachGameIdentities:attachGameIdentities,
     champSelectAdvice:champSelectAdvice,
     shorten:shorten, applyCommand:applyCommand,

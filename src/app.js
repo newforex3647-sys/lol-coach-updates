@@ -905,7 +905,11 @@ window.__speakCfg=function(u){
       if(live.activePlayer) window.__myName=live.activePlayer.riotIdGameName||live.activePlayer.summonerName;
       if(!t.order.length&&!t.chaos.length){ panel.style.display='none'; return; }
       panel.style.display='block';
-      $('ingame-cards').innerHTML='<h3 style="color:#4da3ff">藍隊</h3><div class="grid">'
+      var an=window.LolCompanion.teamAnalysis(t);
+      $('ingame-cards').innerHTML='<p><strong>裝備經濟：</strong>藍隊 '+an.orderGold+' vs 紅隊 '+an.chaosGold
+        +'（差距 '+(an.goldDiff>=0?'+':'')+an.goldDiff+'）</p>'
+        +'<p><strong>團戰勝率估算（依裝備/人頭/等級/存活人數，非官方數據）：</strong>藍隊 '+an.orderWin+'% vs 紅隊 '+an.chaosWin+'%</p>'
+        +'<h3 style="color:#4da3ff">藍隊</h3><div class="grid">'
         +t.order.map(card).join('')+'</div><h3 style="color:#ff6b6b;margin-top:12px">紅隊</h3><div class="grid">'
         +t.chaos.map(card).join('')+'</div>';
       // Enemy respawn reminder (visible Live Client info)
