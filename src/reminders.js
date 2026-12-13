@@ -6,7 +6,7 @@
   'use strict';
   var OBJECTIVES = [
     { key:'dragon', label:'小龍', firstSpawn:300, respawn:300, event:'DragonKill' },
-    { key:'herald', label:'預示者', firstSpawn:840, respawn:0, event:'HeraldKill' },
+    { key:'herald', label:'預示者', firstSpawn:900, respawn:0, event:'HeraldKill' },
     { key:'baron', label:'巴龍', firstSpawn:1200, respawn:360, event:'BaronKill' }
   ];
   function nextSpawns(gameTime, events) {
