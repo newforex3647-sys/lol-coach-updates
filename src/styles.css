@@ -41,3 +41,15 @@ nav button{font-size:17px;padding:13px 14px}
 .quick button small{display:block;font-size:14px;font-weight:400;color:var(--muted);margin-top:6px}
 .quick button.on{border-color:var(--accent);color:var(--accent)}
 .status-hero{font-size:22px;font-weight:800;line-height:1.6}
+/* Refined clean theme */
+:root{--bg:#0a0e14;--panel:#11161f;--panel2:#171e2a;--border:#1f2937;--accent:#2dd4bf}
+body{background:radial-gradient(1200px 600px at 80% -10%,#12202b 0,var(--bg) 55%)}
+aside{background:rgba(17,22,31,.85);backdrop-filter:blur(8px)}
+.card{border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.25);margin-bottom:14px}
+.quick button{border-radius:18px;transition:.15s}
+.quick button:hover{transform:translateY(-1px);border-color:var(--accent)}
+.quick button.on{background:linear-gradient(135deg,rgba(45,212,191,.16),rgba(129,140,248,.12))}
+nav button{border-radius:12px}
+nav button.active{background:linear-gradient(90deg,rgba(45,212,191,.18),transparent)}
+h1{letter-spacing:.02em}
+.grid .card{margin-bottom:0}
