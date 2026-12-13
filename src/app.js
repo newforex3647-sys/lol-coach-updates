@@ -1,3 +1,16 @@
+
+// Refresh-to-update: on page load, ask core to pull latest UI; reload once if changed.
+(function(){
+  try{
+    if(sessionStorage.getItem('updChecked')) return;
+    sessionStorage.setItem('updChecked','1');
+    fetch('/update-now').then(function(r){return r.json();}).then(function(d){
+      var cur=localStorage.getItem('uiVersion');
+      if(d.version&&cur&&cur!==d.version){ localStorage.setItem('uiVersion',d.version); location.reload(); }
+      else if(d.version) localStorage.setItem('uiVersion',d.version);
+    }).catch(function(){});
+  }catch(e){}
+})();
 (function(){
 'use strict';
 var D=window.LolData,C=window.LolCoach,S=C.summarize(D.MATCHES);
