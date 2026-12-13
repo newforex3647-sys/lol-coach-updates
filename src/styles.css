@@ -1,0 +1,43 @@
+:root{--bg:#0d1117;--panel:#161c26;--panel2:#1d2534;--text:#e8edf5;--muted:#94a3b8;--accent:#2dd4bf;--accent2:#818cf8;--win:#34d399;--lose:#f87171;--border:#263145}
+body.light{--bg:#f4f6fa;--panel:#ffffff;--panel2:#eef2f8;--text:#16202e;--muted:#5b6b7f;--border:#d7e0ec}
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI","Microsoft JhengHei",system-ui,sans-serif;background:var(--bg);color:var(--text)}
+.layout{display:flex;min-height:100vh}
+aside{width:228px;flex:0 0 228px;background:var(--panel);border-right:1px solid var(--border);padding:20px 14px;display:flex;flex-direction:column;gap:18px}
+.brand{display:flex;gap:10px;align-items:center}.mark{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#081018;font-weight:800;border-radius:10px;padding:9px 10px}
+.brand small{display:block;color:var(--muted)}
+nav{display:flex;flex-direction:column;gap:4px}nav button{text-align:left;background:none;border:0;color:var(--text);padding:10px 12px;border-radius:8px;cursor:pointer;font-size:15px}
+nav button:hover{background:var(--panel2)}nav button.active{background:var(--panel2);color:var(--accent);font-weight:700}
+.side-note{margin-top:auto;color:var(--muted);font-size:12px;line-height:1.6}
+main{flex:1;padding:22px 28px;max-width:1180px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}h1{font-size:24px;margin:4px 0 16px}
+.badge{background:var(--panel2);border:1px solid var(--border);border-radius:999px;padding:5px 12px;font-size:13px;color:var(--muted)}
+button.ghost,.btn{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 14px;cursor:pointer}
+.btn.primary{background:var(--accent);color:#06231f;font-weight:700;border:0}
+.hidden{display:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px}
+.card h3{margin:0 0 8px;font-size:14px;color:var(--muted);font-weight:600}
+.big{font-size:30px;font-weight:800}.sub{color:var(--muted);font-size:13px;margin-top:4px}
+table{width:100%;border-collapse:collapse}th,td{padding:9px 8px;border-bottom:1px solid var(--border);text-align:left;font-size:14px}
+.win{color:var(--win);font-weight:700}.lose{color:var(--lose);font-weight:700}
+.bar{height:8px;background:var(--panel2);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+select,input[type=text]{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px 11px;font-size:14px}
+.chat{display:flex;flex-direction:column;gap:10px;margin:14px 0;max-height:420px;overflow:auto}
+.msg{padding:11px 14px;border-radius:12px;max-width:82%;line-height:1.55}.msg.user{align-self:flex-end;background:var(--accent);color:#06231f}.msg.coach{align-self:flex-start;background:var(--panel);border:1px solid var(--border)}
+.issue{border-left:3px solid var(--accent);padding:6px 0 6px 14px;margin:12px 0}.issue b{font-size:16px}
+.warn{border:1px solid #b45309;background:rgba(180,83,9,.12);border-radius:12px;padding:13px 16px;line-height:1.6}
+video{width:100%;max-height:420px;background:#000;border-radius:12px}
+label.toggle{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border)}
+@media(max-width:760px){aside{width:76px;flex-basis:76px}.brand div,.side-note{display:none}nav button{font-size:12px;padding:9px 4px;text-align:center}main{padding:16px}}
+/* Simple, easy-to-read mode */
+body{font-size:17px}
+nav button{font-size:17px;padding:13px 14px}
+.big{font-size:32px}
+.btn{font-size:16px;padding:12px 20px;border-radius:10px}
+.card{padding:20px}
+.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:16px 0}
+.quick button{font-size:19px;font-weight:700;padding:22px 16px;border-radius:16px;border:1px solid var(--border);background:var(--panel);color:var(--text);cursor:pointer;text-align:left;line-height:1.5}
+.quick button small{display:block;font-size:14px;font-weight:400;color:var(--muted);margin-top:6px}
+.quick button.on{border-color:var(--accent);color:var(--accent)}
+.status-hero{font-size:22px;font-weight:800;line-height:1.6}

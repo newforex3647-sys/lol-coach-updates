@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LOL AI Coach — MVP</title>
+<link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <div class="brand"><span class="mark">LC</span><div><strong>LOL AI Coach</strong><small>離線工具箱 · MVP</small></div></div>
+    <nav id="nav">
+      <button data-page="home" class="active">首頁</button>
+      <button data-page="live">連線狀態</button>
+      <button data-page="auto">自動化</button>
+      <button data-page="matches">我的戰績</button>
+      <button data-page="champions">查英雄</button>
+      <button data-page="database">裝備符文</button>
+      <button data-page="bp">陣容分析</button>
+      <button data-page="coach">問教練</button>
+      <button data-page="review">賽後復盤</button>
+      <button data-page="screen">螢幕分享</button>
+      <button data-page="settings">設定</button>
+    </nav>
+    <p class="side-note">英雄/裝備為官方真實資料；首頁數字為示範，真實戰績在「連線狀態」。<br>不讀記憶體 · 自動接受需手動開啟</p>
+  </aside>
+  <main>
+    <header>
+      <h1 id="page-title">首頁</h1>
+      <div class="head-actions">
+        <span class="badge" id="conn-badge">資料來源：示範資料</span>
+        <button id="theme-btn" class="ghost">淺色模式</button>
+      </div>
+    </header>
+    <section id="page-home" class="page"></section>
+    <section id="page-live" class="page hidden"></section>
+    <section id="page-matches" class="page hidden"></section>
+    <section id="page-champions" class="page hidden"></section>
+    <section id="page-database" class="page hidden"></section>
+    <section id="page-bp" class="page hidden"></section>
+    <section id="page-coach" class="page hidden"></section>
+    <section id="page-review" class="page hidden"></section>
+    <section id="page-screen" class="page hidden"></section>
+    <section id="page-auto" class="page hidden"></section>
+    <section id="page-settings" class="page hidden"></section>
+  </main>
+</div>
+<script src="src/data.js"></script>
+<script src="src/coach.js"></script>
+<script src="src/ddragon.js"></script>
+<script src="src/ddragon-snapshot.js"></script>
+<script src="src/client.js"></script>
+<script src="src/lcu.js"></script>
+<script src="src/reminders.js"></script>
+<script src="src/companion.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>
