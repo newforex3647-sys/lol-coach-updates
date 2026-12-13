@@ -2,8 +2,8 @@
 // Refresh-to-update: on page load, ask core to pull latest UI; reload once if changed.
 (function(){
   try{
-    if(sessionStorage.getItem('updChecked')) return;
-    sessionStorage.setItem('updChecked','1');
+    // Check on every load so a plain refresh really picks up a new build;
+    // reload only when the version actually changed (no reload loop).
     fetch('/update-now').then(function(r){return r.json();}).then(function(d){
       var cur=localStorage.getItem('uiVersion');
       if(d.version&&cur&&cur!==d.version){ localStorage.setItem('uiVersion',d.version); location.reload(); }
@@ -871,8 +871,9 @@ window.__speakCfg=function(u){
   panel.innerHTML='<h3>對戰玩家資訊</h3><div id="ingame-cards"></div>';
   home.insertBefore(panel, home.firstChild.nextSibling);
   var cache={};
+  function keyOf(p){ return p.puuid||(p.summonerId?'id'+p.summonerId:'name'+p.name); }
   function card(p){
-    var d=cache[p.name];
+    var d=cache[keyOf(p)];
     var me=d&&d.summoner;
     var rank=d&&window.LolLcu.rankedSummary(d.ranked);
     var matches=d?window.LolLcu.normalizeMatches(d.matches,
@@ -887,11 +888,19 @@ window.__speakCfg=function(u){
      +(matches.length?'<div class="sub">近 '+matches.length+' 場勝率 '+Math.round(wins/matches.length*100)+'%</div>'
        +matches.slice(0,3).map(function(m){
          return '<div class="sub '+(m.result==='W'?'win':'lose')+'">'+(m.result==='W'?'勝':'敗')+' '+esc(m.championName)+' '+m.k+'/'+m.d+'/'+m.a+'</div>';}).join(''):'')
+     +(!rank&&!matches.length
+       ?'<div class="sub">'+(d==='loading'?'牌位與近期戰績讀取中…':'牌位與近期戰績讀不到')+'</div>':'')
      +'</div>';
   }
   function refresh(){
-    window.LolLcu.get('/live').then(function(live){
+    Promise.all([
+      window.LolLcu.get('/live'),
+      window.LolLcu.get('/game-players').catch(function(){ return null; })
+    ]).then(function(res){
+      var live=res[0], gamePlayers=res[1];
       var t=window.LolCompanion.teamsFromLive(live);
+      var byKey={}; if(SNAP)SNAP.champions.forEach(function(c){byKey[String(c.key)]=c;});
+      window.LolCompanion.attachGameIdentities(t, gamePlayers, byKey);
       if(live.gameData) window.__gameTime=live.gameData.gameTime;
       if(live.activePlayer) window.__myName=live.activePlayer.riotIdGameName||live.activePlayer.summonerName;
       if(!t.order.length&&!t.chaos.length){ panel.style.display='none'; return; }
@@ -914,11 +923,19 @@ window.__speakCfg=function(u){
         window.__deadState[p.name]=p.dead;
       });
       t.order.concat(t.chaos).forEach(function(p){
-        if(p.name&&!cache[p.name]){
-          cache[p.name]='loading';
-          window.LolLcu.get('/player?name='+encodeURIComponent(p.name))
-            .then(function(d){ cache[p.name]=d; })
-            .catch(function(){ cache[p.name]=null; });
+        var key=keyOf(p);
+        if((p.puuid||p.summonerId||p.name)&&!cache[key]){
+          cache[key]='loading';
+          var url=p.puuid?'/player?puuid='+encodeURIComponent(p.puuid)
+            :p.summonerId?'/player?summonerId='+encodeURIComponent(p.summonerId)
+            :'/player?name='+encodeURIComponent(p.name);
+          window.LolLcu.get(url)
+            .then(function(d){ cache[key]=d;
+              if(d&&d.error&&!d.summoner&&!d.ranked&&!d.matches){
+                setTimeout(function(){ if(cache[key]===d) cache[key]=null; },30000);
+              }
+              refresh(); })
+            .catch(function(){ cache[key]=null; });
         }
       });
     }).catch(function(){ panel.style.display='none'; });

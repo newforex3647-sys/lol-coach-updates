@@ -148,6 +148,7 @@
     function map(p) {
       var s = p.scores || {};
       return { name: p.riotIdGameName || p.summonerName || '',
+        tag: p.riotIdTagLine || '',
         champion: p.championName || '', level: p.level || 0,
         k: s.kills || 0, d: s.deaths || 0, a: s.assists || 0,
         cs: s.creepScore || 0, dead: !!p.isDead,
@@ -156,6 +157,60 @@
     }
     return { order: players.filter(function(p){return p.team==='ORDER';}).map(map),
              chaos: players.filter(function(p){return p.team==='CHAOS';}).map(map) };
+  }
+  // Attach LCU gameflow identities (puuid/summonerId) to Live Client players.
+  // Name match first; same-team champion match only when it is unambiguous,
+  // so one player's rank/history is never pasted onto another player's card.
+  function attachGameIdentities(teams, gamePlayers, champByKey) {
+    if (!teams || !gamePlayers) return teams;
+    var norm = function (s) {
+      return String(s || '').toLowerCase().replace(/[\s#]/g, '');
+    };
+    var sides = [
+      { live: teams.order || [], session: gamePlayers.teamOne || [] },
+      { live: teams.chaos || [], session: gamePlayers.teamTwo || [] }
+    ];
+    // teamOne/teamTwo may not line up with ORDER/CHAOS in every mode; if the
+    // name evidence clearly says they are swapped, swap them.
+    function nameHits(live, session) {
+      var names = {};
+      session.forEach(function (s) {
+        [s.summonerName, s.summonerInternalName, s.gameName].forEach(function (n) {
+          if (n) names[norm(n)] = true;
+        });
+      });
+      return live.filter(function (p) { return names[norm(p.name)]; }).length;
+    }
+    if (nameHits(sides[0].live, sides[1].session) + nameHits(sides[1].live, sides[0].session) >
+        nameHits(sides[0].live, sides[0].session) + nameHits(sides[1].live, sides[1].session)) {
+      var tmp = sides[0].session; sides[0].session = sides[1].session; sides[1].session = tmp;
+    }
+    sides.forEach(function (side) {
+      var used = {};
+      function assign(p, s) {
+        if (!s) return;
+        if (s.puuid) p.puuid = s.puuid;
+        if (s.summonerId) p.summonerId = s.summonerId;
+        used[s.puuid || s.summonerId || norm(s.summonerName)] = true;
+      }
+      side.live.forEach(function (p) {
+        var hit = side.session.find(function (s) {
+          return [s.summonerName, s.summonerInternalName, s.gameName]
+            .some(function (n) { return n && norm(n) === norm(p.name); });
+        });
+        assign(p, hit);
+      });
+      side.live.forEach(function (p) {
+        if (p.puuid || p.summonerId || !champByKey) return;
+        var hits = side.session.filter(function (s) {
+          var champ = champByKey[String(s.championId)];
+          return champ && champ.name === p.champion &&
+            !used[s.puuid || s.summonerId || norm(s.summonerName)];
+        });
+        if (hits.length === 1) assign(p, hits[0]);
+      });
+    });
+    return teams;
   }
   function waveAdvice(gameTime, position) {
     var mins = gameTime / 60;
@@ -294,7 +349,7 @@
     presetFor:presetFor,
     jungleWarnings:jungleWarnings, earlyGankWindow:earlyGankWindow,
     waveAdvice:waveAdvice, parseSpellUse:parseSpellUse, SPELL_CD:SPELL_CD,
-    teamsFromLive:teamsFromLive,
+    teamsFromLive:teamsFromLive, attachGameIdentities:attachGameIdentities,
     champSelectAdvice:champSelectAdvice,
     shorten:shorten, applyCommand:applyCommand,
     formatBroadcast:formatBroadcast, parseCommand:parseCommand,
