@@ -1115,3 +1115,33 @@ if(window.LolClient){window.LolClient.liveClient().probe().then(function(r){
   }
   load(); setInterval(load,60000);
 })();
+
+// Layout priority: player info + comp first, switches secondary, sidebar collapsed.
+(function(){
+  var home=$('page-home'); if(!home) return;
+  setTimeout(function(){
+    var cards=Array.prototype.slice.call(home.children);
+    function find(txt){ return cards.find(function(c){return c.textContent.indexOf(txt)>=0;}); }
+    var record=find('我的戰績與對戰紀錄');
+    var ingame=find('對戰玩家資訊');
+    var cs=find('選角即時狀況');
+    var hero=cards[0];
+    [cs,ingame,record].forEach(function(c){ if(c) home.insertBefore(c, hero.nextSibling); });
+  },800);
+  var nav=document.querySelector('nav');
+  if(nav){
+    var keep=['首頁','自動化','設定'];
+    var btns=Array.prototype.slice.call(nav.querySelectorAll('button'));
+    var more=document.createElement('button'); more.textContent='更多工具 ▸';
+    var hidden=[];
+    btns.forEach(function(b){
+      if(keep.indexOf(b.textContent.trim())<0){ b.style.display='none'; hidden.push(b); }
+    });
+    more.addEventListener('click',function(){
+      var show=hidden[0]&&hidden[0].style.display==='none';
+      hidden.forEach(function(b){ b.style.display=show?'':'none'; });
+      more.textContent=show?'更多工具 ▾':'更多工具 ▸';
+    });
+    nav.appendChild(more);
+  }
+})();
