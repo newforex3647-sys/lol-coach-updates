@@ -510,7 +510,7 @@ window.__speakCfg=function(u){
              +'<div style="text-align:right;color:#4da3ff;font-weight:700">'+(p.isMe?'你 · ':'')+esc(p.championName||'未選')+'</div>'
              +'<div style="text-align:center;font-weight:800">'+esc(p.position||'—')+'</div>'
              +'<div style="color:#ff6b6b;font-weight:700">'+esc(q.championName||'未選')+'</div></div>';
-         }).join('')<p class="sub">我方 Ban：'+esc(s.myBans.join('、')||'無')+'｜敵方 Ban：'+esc(s.theirBans.join('、')||'無')+'</p>'
+         }).join('')+'<p class="sub">我方 Ban：'+esc(s.myBans.join('、')||'無')+'｜敵方 Ban：'+esc(s.theirBans.join('、')||'無')+'</p>'
        +'<h3 style="margin-top:12px">教練建議</h3>'
        +advice.map(function(x){return '<p>• '+esc(x)+'</p>';}).join('');
     }).catch(function(){ panel.style.display='none'; });
