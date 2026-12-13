@@ -915,9 +915,14 @@ window.__speakCfg=function(u){
         +'（差距 '+(an.goldDiff>=0?'+':'')+an.goldDiff+'）</p>'
         +'<div style="font-size:22px;font-weight:800;margin:12px 0">團戰勝率估算：<span style="color:#4da3ff">藍隊 '+an.orderWin+'%</span> vs <span style="color:#ff6b6b">紅隊 '+an.chaosWin+'%</span></div>'
         +'<div class="bar"><i style="width:'+an.orderWin+'%"></i></div>'
-        +'<h3 style="color:#4da3ff">藍隊</h3><div class="grid">'
-        +t.order.map(card).join('')+'</div><h3 style="color:#ff6b6b;margin-top:12px">紅隊</h3><div class="grid">'
-        +t.chaos.map(card).join('')+'</div>';
+        +t.order.map(function(p,i){
+            var q=t.chaos[i]||{};
+            var win=Math.max(35,Math.min(65,Math.round(50+((p.itemValue||0)-(q.itemValue||0))/200+(p.level-(q.level||0))*2)));
+            return '<div style="display:grid;grid-template-columns:1fr 110px 1fr;gap:12px;align-items:stretch;margin:10px 0">'
+              +card(p)
+              +'<div style="text-align:center;align-self:center;font-weight:800">對位勝率<br><span style="color:#fbbf24;font-size:20px">'+win+'% : '+(100-win)+'%</span></div>'
+              +(q.name?card(q):'<div class="card">—</div>')+'</div>';
+          }).join('');
       // Enemy respawn reminder (visible Live Client info)
       window.__deadState=window.__deadState||{};
       var myTeamIsOrder=t.order.some(function(p){return window.__myName&&p.name===window.__myName;});
