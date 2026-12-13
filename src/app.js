@@ -33,14 +33,7 @@ function statCard(t,v,sub){return '<div class="card"><h3>'+t+'</h3><div class="b
 // Home
 var SNAP=window.LolSnapshot||null;
 if(SNAP)$('conn-badge').textContent='Data Dragon '+SNAP.version+' · zh_TW · '+SNAP.fetchedAt.slice(0,10);
-$('page-home').innerHTML='<div class="grid">'
- +statCard('玩家（示範）',esc(D.PROFILE.name),D.PROFILE.server+' · '+D.PROFILE.rank+' · 資料來源：mock')
- +statCard('近期勝率（示範）',pct(S.winRate),'近 '+S.games+' 場示範資料；真實戰績在「連線狀態」')
- +statCard('平均 KDA（示範）',S.kda.toFixed(1),'每場死亡 '+S.deaths.toFixed(1)+'（示範資料）')
- +statCard('補兵 / 分鐘（示範）',S.csPerMin.toFixed(1),'目標 7.0+（示範資料）')
- +statCard('視野 / 分鐘',S.visionPerMin.toFixed(2),'團戰前先佈眼')
- +statCard('遊戲狀態','<span id="conn-state" style="font-size:16px;line-height:1.5">偵測中…</span>','Live Client Data API（官方本機介面）')
- +'</div><div class="card" style="margin-top:14px"><h3>教練摘要</h3><p>'+esc(C.answer('我的表現如何',D.MATCHES))+'</p><p class="sub">建議由本地規則引擎依示範資料產生；接上真實資料後標示來源、伺服器、版本與更新時間。</p></div>';
+$('page-home').innerHTML='';
 // Matches
 var rows=D.MATCHES.map(function(m){return '<tr><td class="'+(m.result==='W'?'win':'lose')+'">'+(m.result==='W'?'勝':'敗')+'</td><td>'+esc(champName(m.champion))+'</td><td>'+m.role+'</td><td>'+m.k+'/'+m.d+'/'+m.a+'</td><td>'+(m.cs/m.minutes).toFixed(1)+'</td><td>'+m.vision+'</td><td>'+m.minutes+' 分</td></tr>';}).join('');
 var champRows=C.championStats(D.MATCHES).map(function(s){return '<tr><td>'+esc(champName(s.champion))+'</td><td>'+s.games+'</td><td>'+pct(s.winRate)+'</td><td>'+s.kda.toFixed(1)+'</td></tr>';}).join('');
