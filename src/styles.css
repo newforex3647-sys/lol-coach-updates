@@ -113,3 +113,14 @@ body{font-size:14px}
 #ingame-cards .card{padding:6px 10px}
 .quick button{padding:8px 12px;font-size:14px}
 .card{padding:8px 12px}
+/* Small v8 */
+body{font-size:12px}
+main{padding:10px 16px}
+aside{width:150px;flex-basis:150px}
+nav button{font-size:13px;padding:6px 8px}
+.card{padding:6px 10px;margin-bottom:6px}
+#ingame-cards .card{padding:4px 8px;font-size:11px;line-height:1.35}
+.quick button{padding:6px 10px;font-size:13px}
+.quick button small{display:none}
+.status-hero{font-size:16px}
+h1{font-size:18px;margin:2px 0 8px}
