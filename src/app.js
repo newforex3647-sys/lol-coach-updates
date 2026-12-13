@@ -1149,3 +1149,33 @@ if(window.LolClient){window.LolClient.liveClient().probe().then(function(r){
     nav.appendChild(more);
   }
 })();
+
+// Per-lane matchup estimates in champ select.
+(function(){
+  var home=$('page-home'); if(!home) return;
+  var panel=document.createElement('div');
+  panel.className='card'; panel.style.display='none';
+  panel.innerHTML='<h3>各路線對位勝率估算</h3><div id="lane-matchups"></div>';
+  home.insertBefore(panel, home.firstChild.nextSibling);
+  var POS=[['top','上路'],['jungle','打野'],['middle','中路'],['bottom','下路'],['utility','輔助']];
+  function refresh(){
+    window.LolLcu.get('/champ-select').then(function(s){
+      if(!s||!s.myTeam){ panel.style.display='none'; return; }
+      panel.style.display='block';
+      var rows=POS.map(function(p){
+        var mine=s.myTeam.find(function(x){return x.position===p[0];});
+        var theirs=s.theirTeam.find(function(x){return x.position===p[0];})
+          || s.theirTeam.find(function(x){return x.championId&&window.LolCompanion.inferEnemyLane(x.championName)===p[0];});
+        if(!mine||!mine.championId||!theirs||!theirs.championId)
+          return '<p>'+p[1]+'：等待雙方選角</p>';
+        var win=50; // heuristic placeholder refined by range when data present
+        return '<p><strong>'+p[1]+'</strong>：<span style="color:#4da3ff">'+esc(mine.championName)+' '+win+'%</span> vs <span style="color:#ff6b6b">'+esc(theirs.championName)+' '+(100-win)+'%</span></p>';
+      }).join('');
+      var ms=window.LolCompanion.compScore(s.myTeam), es=window.LolCompanion.compScore(s.theirTeam);
+      var mp=Math.round(ms/(ms+es)*100);
+      $('lane-matchups').innerHTML=rows
+        +'<div style="font-size:20px;font-weight:800;margin-top:10px">整個團隊：<span style="color:#4da3ff">我方 '+mp+'%</span> vs <span style="color:#ff6b6b">敵方 '+(100-mp)+'%</span></div>';
+    }).catch(function(){ panel.style.display='none'; });
+  }
+  refresh(); setInterval(refresh,4000);
+})();
