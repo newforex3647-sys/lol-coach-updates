@@ -573,7 +573,7 @@ window.__speakCfg=function(u){
     var met=(p.puuid&&!p.isMe)?metBefore(p.puuid,name):null;
     var posZh={top:'上路',jungle:'打野',middle:'中路',bottom:'下路',utility:'輔助'}[p.position]||p.position||'';
     var icon=me&&me.profileIconId!=null
-      ?'<img src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/profileicon/'+me.profileIconId+'.png" width="44" height="44" style="border-radius:50%;vertical-align:middle;margin-right:8px">':'';
+      ?'<img src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/profileicon/'+me.profileIconId+'.png" width="52" height="52" style="border-radius:50%;vertical-align:middle;margin-right:8px">':'';
     var streak=0;
     if(matches.length){ var r0=matches[0].result;
       for(var i=0;i<matches.length&&matches[i].result===r0;i++) streak++;
@@ -891,7 +891,7 @@ window.__speakCfg=function(u){
       ?'<img src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/profileicon/'+me.profileIconId+'.png" width="36" height="36" style="border-radius:50%;vertical-align:middle;margin-right:6px">':'';
     var champIcon='';
     if(SNAP){ var cc=SNAP.champions.find(function(x){return x.name===p.champion;});
-      if(cc) champIcon='<img src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/'+cc.id+'.png" width="44" height="44" style="border-radius:8px;vertical-align:middle;margin-right:8px">'; }
+      if(cc) champIcon='<img src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/'+cc.id+'.png" width="52" height="52" style="border-radius:8px;vertical-align:middle;margin-right:8px">'; }
     return '<div class="card"><div style="font-weight:800">'+champIcon+icon+esc(p.name)+'</div>'
      +'<div class="sub">'+esc(p.champion)+' · 等級 '+p.level+' · '+p.k+'/'+p.d+'/'+p.a+' · 補兵 '+p.cs
      +(p.dead?' · 陣亡 '+p.respawn+'秒':'')+'</div>'
@@ -1219,3 +1219,5 @@ if(window.LolClient){window.LolClient.liveClient().probe().then(function(r){
   }
   setTimeout(reorder,1000); setInterval(reorder,5000);
 })();
+
+(function(){ var b=document.getElementById('conn-badge'); if(b) b.textContent+=' · UI 2026-12-14-5'; })();
