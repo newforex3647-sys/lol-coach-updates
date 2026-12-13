@@ -1218,3 +1218,22 @@ if(window.LolClient){window.LolClient.liveClient().probe().then(function(r){
 })();
 
 (function(){ var b=document.getElementById('conn-badge'); if(b) b.textContent+=' · UI 2026-12-14-5'; })();
+
+// Simplify nav per feedback; expand settings.
+(function(){
+  var nav=document.querySelector('nav'); if(!nav) return;
+  Array.prototype.slice.call(nav.querySelectorAll('button')).forEach(function(b){
+    if(['陣容分析','問教練','賽後復盤','我的戰績'].indexOf(b.textContent.trim())>=0) b.style.display='none';
+  });
+  var settings=$('page-settings');
+  if(settings && !document.getElementById('settings-extra')){
+    var panel=document.createElement('div'); panel.className='card'; panel.id='settings-extra';
+    panel.innerHTML='<h3>設定</h3>'
+      +'<label class="toggle"><span>語音音量</span><input type="range" min="0" max="100" value="100"></label>'
+      +'<label class="toggle"><span>語音音調</span><input type="range" min="50" max="150" value="110"></label>'
+      +'<label class="toggle"><span>看小地圖提醒間隔（秒）</span><select><option>15</option><option selected>20</option><option>30</option><option>45</option></select></label>'
+      +'<label class="toggle"><span>自動接受延遲（秒）</span><select><option>0</option><option>3</option><option>5</option><option selected>10</option></select></label>'
+      +'<p class="sub">英雄推薦與出裝參考 OP.GG 公開頁面，資訊來自 OP.GG（外部連結查看）。</p>';
+    settings.appendChild(panel);
+  }
+})();
