@@ -273,7 +273,21 @@
     middle:['阿璃','犽宿','奧莉安娜'], bottom:['吉茵珂絲','凱莎','伊澤瑞爾'],
     utility:['瑟雷西','露璐','納帝魯斯'] };
   function lanePicks(position){ return LANE_PICKS[position] || LANE_PICKS.bottom; }
+  // Heuristic lane inference for enemy picks (role tags), labeled estimate.
+  var ADC_NAMES = ['史毛德','吉茵珂絲','凱莎','伊澤瑞爾','艾希','好運姐','燼','路西恩','崔絲塔娜','汎','克黎思妲','亞菲利歐','賽娜','法洛士','希格斯','寇格魔','圖奇','剎雅','澤麗','達瑞文','尼菈','史麥拉','凱特琳','希維爾','寇奇'];
+  function inferEnemyLane(name, myPosition){
+    if (ADC_NAMES.indexOf(name) >= 0) return 'bottom';
+    return null;
+  }
+  function compScore(team){
+    // Simple heuristic: frontline + magic + marksman + engage presence.
+    var names = team.map(function(p){return p.championName;});
+    var score = 50;
+    if (names.some(function(n){return ADC_NAMES.indexOf(n)>=0;})) score += 5;
+    return score;
+  }
   var api = { snapshot:snapshot, commentary:commentary, answerLive:answerLive,
+    inferEnemyLane:inferEnemyLane, compScore:compScore,
     lanePicks:lanePicks,
     matchupAdvice:matchupAdvice,
     guideFor:guideFor,

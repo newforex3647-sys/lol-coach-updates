@@ -492,7 +492,13 @@ window.__speakCfg=function(u){
       $('home-cs').innerHTML='<p class="status-hero">選角中 · 剩餘約 '+s.timeLeft+' 秒</p>'
        +'<h3 style="color:#ff6b6b">敵方英雄</h3><p>'
        +((s.theirTeam||[]).filter(function(p){return p.championId;})
-         .map(function(p){return esc(p.championName);}).join('、')||'尚未選出')+'</p>'
+         .map(function(p){
+           var lane=window.LolCompanion.inferEnemyLane(p.championName);
+           var tag=lane==='bottom'?'（推測下路 AD，你的對手）':'';
+           return esc(p.championName)+tag;}).join('、')||'尚未選出')+'</p>'
+       +'<p class="sub">陣容搭配評估（啟發式估算，非真實勝率）：我方 '
+       +window.LolCompanion.compScore(s.myTeam||[])+' vs 敵方 '
+       +window.LolCompanion.compScore(s.theirTeam||[])+'</p>'
        +'<h3 style="color:#4da3ff">我方英雄</h3>'
        +'<table><tr><th>隊友</th><th>位置</th><th>英雄</th></tr>'
        +s.myTeam.map(function(p){return '<tr><td>'+(p.isMe?'你':'隊友')+'</td><td>'+esc(p.position||'—')+'</td><td>'+esc(p.championName)+'</td></tr>';}).join('')
