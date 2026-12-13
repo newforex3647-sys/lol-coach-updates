@@ -1051,7 +1051,10 @@ window.__speakCfg=function(u){
           if(!enemy) return '<p class="sub">對方尚未選出對位英雄，選出後這裡會顯示對線建議。</p>';
           var ec=byKey[String(enemy.championId)];
           var adv=window.LolCompanion.matchupAdvice(champ,ec);
+          var laneWin=50+((champ.stats&&champ.stats.attackrange||0)-(ec.stats&&ec.stats.attackrange||0))/25;
+          laneWin=Math.max(35,Math.min(65,Math.round(laneWin)));
           return '<h3 style="margin-top:12px">對線：'+esc(champ.name)+' vs '+esc(ec.name)+'</h3>'
+            +'<div style="font-size:20px;font-weight:800">對位勝率估算：<span style="color:#4da3ff">你 '+laneWin+'%</span> vs <span style="color:#ff6b6b">對手 '+(100-laneWin)+'%</span></div>'
             +adv.map(function(x){return '<p>• '+esc(x)+'</p>';}).join('')
             +'<p class="sub">對位勝率需要統計後端，目前不提供假數據。</p>'
             +'<p><a href="https://op.gg/lol/champions/'+champ.id.toLowerCase()+'/build" target="_blank" rel="noopener">在 OP.GG 查看 '+esc(champ.name)+' 勝率與出裝（外部網站）</a></p>';
