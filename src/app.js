@@ -1046,7 +1046,8 @@ window.__speakCfg=function(u){
        +(function(){
           var enemy=(s.theirTeam||[]).find(function(p){
             return p.championId&&p.position===me.position; })
-            ||(s.theirTeam||[]).find(function(p){return p.championId;});
+            ||(s.theirTeam||[]).find(function(p){
+              return p.championId&&window.LolCompanion.inferEnemyLane(p.championName)===me.position; });
           if(!enemy) return '<p class="sub">對方尚未選出對位英雄，選出後這裡會顯示對線建議。</p>';
           var ec=byKey[String(enemy.championId)];
           var adv=window.LolCompanion.matchupAdvice(champ,ec);
