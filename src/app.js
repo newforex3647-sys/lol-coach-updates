@@ -900,7 +900,7 @@ window.__speakBroadcast=function(text,force){
    +'font-weight:800;font-size:18px;padding:14px;background:var(--card);'
    +'border:1px solid var(--border);border-radius:14px}details.tool .card{margin-top:8px}';
   document.head.appendChild(style);
-  var keepTitles=['對戰玩家資訊','選角即時狀況','隊友資訊','各路線對位勝率估算'];
+  var keepTitles=['對戰玩家資訊','選角即時狀況','隊友資訊','各路線對位與優劣勢'];
   Array.prototype.slice.call(home.children).forEach(function(el){
     var h=el.querySelector&&el.querySelector('h3');
     if(!h) return;
@@ -1138,7 +1138,7 @@ window.__speakBroadcast=function(text,force){
       counterCache[key]=null;
       fetch('/opgg/champion?champion='+encodeURIComponent(enemyChamp.id)+'&lane='+encodeURIComponent(lane))
         .then(function(r){return r.json();})
-        .then(function(x){ counterCache[key]=x||false; refresh(); })
+        .then(function(x){ counterCache[key]=x||false; refresh(); if(window.__laneCounterRefresh) window.__laneCounterRefresh(); })
         .catch(function(){ counterCache[key]=false; });
       return '<p class="sub">讀取 OP.GG 克制資料中…</p>';
     }
@@ -1148,8 +1148,8 @@ window.__speakBroadcast=function(text,force){
     if(myChamp){
       var all=(d.weakAgainstDetail||[]).concat(d.strongAgainstDetail||[]);
       var hit=all.find(function(x){return x.name===myChamp.id||x.name===myChamp.name;});
-      if(hit) return '<p style="font-size:18px;font-weight:800">OP.GG 對線勝率：'+esc(enemyChamp.name)+' 對你 '+hit.winRate+'%（'+hit.games+' 場）→ 你 '+(hit.winRate<50?'佔優':'劣勢')+'</p>'+counterBoard(d,enemyChamp)+src;
-      return '<p class="sub">OP.GG 樣本裡沒有你這隻的直接對線數據，以下為相對優劣勢參考。</p>'+counterBoard(d,enemyChamp)+src;
+      if(hit) return '<p style="font-size:18px;font-weight:800">OP.GG 對線勝率：'+esc(enemyChamp.name)+' 對 '+esc(myChamp.name)+' '+hit.winRate+'%（'+hit.games+' 場）→ '+esc(myChamp.name)+' '+(hit.winRate<50?'佔優':'劣勢')+'</p>'+counterBoard(d,enemyChamp)+src;
+      return '<p class="sub">OP.GG 樣本裡沒有 '+esc(myChamp.name)+' 的直接對線數據，以下為相對優劣勢參考。</p>'+counterBoard(d,enemyChamp)+src;
     }
     return '<p><strong>'+esc(enemyChamp.name)+' 相對優劣勢</strong>（滑鼠移到圖示看名稱）：</p>'+counterBoard(d,enemyChamp)+src;
   }
@@ -1177,6 +1177,7 @@ window.__speakBroadcast=function(text,force){
       +'<div class="counter-row"><span class="counter-label bad">劣勢<br><small>被他克制</small></span><span class="counter-icons">'+counterIcons(strong,'bad')+'</span></div>'
       +'</div>';
   }
+  window.__counterHtml=counterHtml;
   function refresh(){
     window.LolLcu.get('/champ-select').then(function(session){
       var byKey={}; if(SNAP)SNAP.champions.forEach(function(c){byKey[String(c.key)]=c;});
@@ -1187,16 +1188,9 @@ window.__speakBroadcast=function(text,force){
       if(!me.championId){
         var posZh={top:'上路',jungle:'打野',middle:'中路',bottom:'下路',utility:'輔助'}[me.position]||'下路';
         panel.style.display='block';
-        var foe=window.LolCompanion.assignEnemyLanes(s.theirTeam||[])
-          .find(function(x){return x.championId&&x.position===me.position;});
-        var foeChamp=foe&&byKey[String(foe.championId)];
         $('champ-guide').innerHTML='<p>你這局是 <strong>'+posZh+'</strong>，版本強勢推薦（編輯精選，非勝率資料）：</p>'
          +window.LolCompanion.lanePicks(me.position).map(function(n){
            return '<p>• <strong>'+esc(n)+'</strong></p>';}).join('')
-         +(foeChamp?'<div style="border:2px solid #ff6b6b;border-radius:10px;padding:10px;margin:10px 0">'
-           +'<strong style="font-size:18px">對方已選 '+esc(foeChamp.name)+'（推測'+posZh+'）</strong>'
-           +counterHtml(foeChamp, me.position||'bottom', null)+'</div>'
-           :'<p class="sub">對方對位英雄尚未選出，選出後這裡會顯示克制推薦。</p>')
          +'<p class="sub">選定英雄後，這裡會換成該英雄的裝備與符文推薦。</p>';
         return;
       }
@@ -1214,20 +1208,7 @@ window.__speakBroadcast=function(text,force){
        +'<div id="rune-rec-body"><p>通用預設：'+esc(preset.name)+'</p></div>'
        +'<button class="btn primary" id="rune-apply">一鍵套用符文＋技能</button> <span id="rune-apply-status" class="sub"></span></div>'
        +'<p><strong>教練提醒：</strong>'+esc(g.tip)+'</p>'
-       +(function(){
-          var enemy=window.LolCompanion.assignEnemyLanes(s.theirTeam||[]).find(function(p){return p.championId&&p.position===me.position;});
-          if(!enemy) return '<p class="sub">對方尚未選出對位英雄，選出後這裡會顯示對線建議。</p>';
-          var ec=byKey[String(enemy.championId)];
-          var adv=window.LolCompanion.matchupAdvice(champ,ec);
-          var laneWin=50+((champ.stats&&champ.stats.attackrange||0)-(ec.stats&&ec.stats.attackrange||0))/25;
-          laneWin=Math.max(35,Math.min(65,Math.round(laneWin)));
-          return '<h3 style="margin-top:12px">對線：'+esc(champ.name)+' vs '+esc(ec.name)+'</h3>'
-            +'<div style="font-size:20px;font-weight:800">對位勝率估算：<span style="color:#4da3ff">你 '+laneWin+'%</span> vs <span style="color:#ff6b6b">對手 '+(100-laneWin)+'%</span></div>'
-            +adv.map(function(x){return '<p>• '+esc(x)+'</p>';}).join('')
-            +counterHtml(ec, me.position||'bottom', champ)
-            +'<p class="sub">上方估算依射程；OP.GG 有樣本時以 OP.GG 為準。</p>'
-            +'<p><a href="https://op.gg/lol/champions/'+champ.id.toLowerCase()+'/build" target="_blank" rel="noopener">在 OP.GG 查看 '+esc(champ.name)+' 勝率與出裝（外部網站）</a></p>';
-        })();
+       +'<p class="sub">對位勝率與優劣勢圖示在「各路線對位與優劣勢」同一區顯示。</p>';
     }).catch(function(){ panel.style.display='none'; });
   }
   refresh(); setInterval(refresh,4000);
@@ -1298,12 +1279,15 @@ var D=window.LolData,C=window.LolCoach;
   }
 })();
 
-// Per-lane matchup estimates in champ select.
+// Per-lane matchup + counter icons in ONE area: every lane whose
+// enemy has picked shows the advantage/disadvantage icon board right
+// under that lane's matchup row (not only Duke's lane, not split
+// into a separate panel above/below).
 (function(){
   var home=$('page-home'); if(!home) return;
   var panel=document.createElement('div');
   panel.className='card'; panel.style.display='none';
-  panel.innerHTML='<h3>各路線對位勝率估算</h3><div id="lane-matchups"></div>';
+  panel.innerHTML='<h3>各路線對位與優劣勢</h3><div id="lane-matchups"></div>';
   home.insertBefore(panel, home.firstChild.nextSibling);
   var POS=[['top','上路'],['jungle','打野'],['middle','中路'],['bottom','下路'],['utility','輔助']];
   function refresh(){
@@ -1312,19 +1296,25 @@ var D=window.LolData,C=window.LolCoach;
       var s=window.LolCompanion.champSelectSummary(session,byKey);
       if(!s||!s.myTeam.length){ panel.style.display='none'; return; }
       panel.style.display='block';
+      var assigned=window.LolCompanion.assignEnemyLanes(s.theirTeam||[]);
       var rows=POS.map(function(p){
         var mine=s.myTeam.find(function(x){return x.position===p[0];});
-        var theirs=window.LolCompanion.assignEnemyLanes(s.theirTeam).find(function(x){return x.position===p[0]&&x.championId;});
-        if(!mine||!mine.championId||!theirs||!theirs.championId)
-          return '<p>'+p[1]+'：等待雙方選角</p>';
-        var byName={}; if(window.LolSnapshot) window.LolSnapshot.champions.forEach(function(c){byName[c.name]=c;});
-        var mc=byName[mine.championName], tc=byName[theirs.championName];
-        var win=(mc&&tc)?Math.max(35,Math.min(65,Math.round(50+((mc.stats.attackrange||0)-(tc.stats.attackrange||0))/40+((mc.info.attack+mc.info.defense+mc.info.magic)-(tc.info.attack+tc.info.defense+tc.info.magic))*0.7+((mc.stats.hp||0)-(tc.stats.hp||0))/120))):50;
-        return '<div style="display:grid;grid-template-columns:minmax(0,300px) 148px minmax(0,300px);justify-content:center;align-items:center;gap:12px;margin:8px auto;max-width:790px">'
-           +'<div style="text-align:right;color:#4da3ff;font-weight:700">'+esc(mine.championName)+'</div>'
-          +'<div style="text-align:center;line-height:1.5"><div style="color:#fbbf24;font-weight:900;font-size:16px;letter-spacing:3px">'+p[1]+'</div><div style="color:#fbbf24;font-weight:900;font-size:22px">'+win+'% : '+(100-win)+'%</div></div>'
-          +'<div style="color:#ff6b6b;font-weight:700">'+esc(theirs.championName)+'</div>'
-          +'<div class="bar" style="grid-column:1/4"><i style="width:'+win+'%"></i></div></div>';
+        var theirs=assigned.find(function(x){return x.position===p[0]&&x.championId;});
+        var mc=(mine&&mine.championId)?byKey[String(mine.championId)]:null;
+        var tc=(theirs&&theirs.championId)?byKey[String(theirs.championId)]:null;
+        if(!tc)
+          return '<div class="lane-matchup" data-lane="'+p[0]+'"><p>'+p[1]+'：'
+            +(mc?esc(mc.name)+' vs ':'')+'等待對方選角</p></div>';
+        var win=(mc&&tc)?Math.max(35,Math.min(65,Math.round(50+((mc.stats.attackrange||0)-(tc.stats.attackrange||0))/40+((mc.info.attack+mc.info.defense+mc.info.magic)-(tc.info.attack+tc.info.defense+tc.info.magic))*0.7+((mc.stats.hp||0)-(tc.stats.hp||0))/120))):null;
+        var header='<div style="display:grid;grid-template-columns:minmax(0,300px) 148px minmax(0,300px);justify-content:center;align-items:center;gap:12px;margin:8px auto;max-width:790px">'
+           +'<div style="text-align:right;color:#4da3ff;font-weight:700">'+esc(mc?mc.name:'我方未選')+'</div>'
+          +'<div style="text-align:center;line-height:1.5"><div style="color:#fbbf24;font-weight:900;font-size:16px;letter-spacing:3px">'+p[1]+'</div>'
+          +'<div style="color:#fbbf24;font-weight:900;font-size:22px">'+(win!=null?win+'% : '+(100-win)+'%':'對方已選')+'</div></div>'
+          +'<div style="color:#ff6b6b;font-weight:700">'+esc(tc.name)+'</div>'
+          +(win!=null?'<div class="bar" style="grid-column:1/4"><i style="width:'+win+'%"></i></div>':'')+'</div>';
+        var board=window.__counterHtml?window.__counterHtml(tc,p[0],mc)
+          :'<p class="sub">優劣勢圖示載入中…</p>';
+        return '<div class="lane-matchup" data-lane="'+p[0]+'">'+header+board+'</div>';
       }).join('');
       var ms=window.LolCompanion.compScore(s.myTeam), es=window.LolCompanion.compScore(s.theirTeam);
       var mp=Math.round(ms/(ms+es)*100);
@@ -1332,6 +1322,7 @@ var D=window.LolData,C=window.LolCoach;
         +'<div style="font-size:20px;font-weight:800;margin-top:10px">整個團隊：<span style="color:#4da3ff">我方 '+mp+'%</span> vs <span style="color:#ff6b6b">敵方 '+(100-mp)+'%</span></div>';
     }).catch(function(){ panel.style.display='none'; });
   }
+  window.__laneCounterRefresh=refresh;
   refresh(); setInterval(refresh,4000);
 })();
 
@@ -1350,7 +1341,7 @@ var D=window.LolData,C=window.LolCoach;
   function reorder(){
     var cards=Array.prototype.slice.call(home.children);
     function find(t){ return cards.find(function(c){return c.textContent.indexOf(t)>=0;}); }
-    var cs=find('選角即時狀況'), lane=find('各路線對位勝率');
+    var cs=find('選角即時狀況'), lane=find('各路線對位與優劣勢');
     var hero=cards[0];
     if(lane) home.insertBefore(lane, hero.nextSibling);
     if(cs) home.insertBefore(cs, hero.nextSibling);
@@ -1617,8 +1608,8 @@ var D=window.LolData,C=window.LolCoach;
     $('set-export').addEventListener('click',function(){
       var store={}; for(var i=0;i<localStorage.length;i++){
         var k=localStorage.key(i); store[k]=localStorage.getItem(k); }
-      download('lol-coach-settings-2026-12-14-46.json',
-        JSON.stringify(T.exportSettings(store,'2026-12-14-46'),null,2));
+      download('lol-coach-settings-2026-12-14-47.json',
+        JSON.stringify(T.exportSettings(store,'2026-12-14-47'),null,2));
       $('set-msg').textContent='已匯出（不含 token/密碼類欄位）';
     });
     $('set-import').addEventListener('change',function(){
@@ -1803,7 +1794,7 @@ var D=window.LolData,C=window.LolCoach;
     var T=window.LolTools;
     var p=document.createElement('div'); p.className='card'; p.id='tools-v24';
     p.innerHTML='<h3>工具箱擴充（v24）</h3>'
-      +'<p class="sub">版本 UI 2026-12-14-46・更新來源：GitHub 白名單 repo＋簽核欄位＋SHA-256 雜湊，三者不符不更新。</p>'
+      +'<p class="sub">版本 UI 2026-12-14-47・更新來源：GitHub 白名單 repo＋簽核欄位＋SHA-256 雜湊，三者不符不更新。</p>'
       +'<div id="storage-summary" class="sub"></div>'
       +'<h4>連線診斷</h4><button class="btn" id="conn-diag">檢查核心與客戶端</button> '
       +'<span id="conn-diag-out" class="sub"></span>'
@@ -1929,7 +1920,7 @@ var D=window.LolData,C=window.LolCoach;
       var root=document.createElement('div'); root.id='opgg-aux-root';
       root.style.cssText='max-width:560px;margin:16px auto;padding:0 12px';
       root.innerHTML='<h2 style="margin:8px 0">OP.GG 輔助視窗</h2>'
-        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-14-46）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
+        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-14-47）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
       document.body.appendChild(root);
       cp=root;
     } else if(auxMode){ cp=document.getElementById('opgg-aux-root'); }
