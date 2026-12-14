@@ -309,6 +309,11 @@ window.__speakBroadcast=function(text,force){
       window.__voiceState,force);
     if(out===null) return false;
   }
+  // v36: identical automatic lines are spoken once, not repeated by
+  // overlapping timers/paths. Forced answers to the user still answer.
+  var now=Date.now(), last=window.__lastBroadcast||{};
+  if(!force&&last.text===out&&now-(last.at||0)<15000) return false;
+  window.__lastBroadcast={text:out,at:now};
   try{ speechSynthesis.speak(window.__speakCfg(
     new SpeechSynthesisUtterance(out))); }catch(e){}
   return out;
@@ -667,7 +672,7 @@ window.__speakBroadcast=function(text,force){
    +'<label class="toggle"><span>音調（高一點比較不僵硬） <b id="v-pitch-val"></b></span><input type="range" id="v-pitch" min="0.5" max="2" step="0.05"></label>'
    +'<label class="toggle"><span>語速 <b id="v-rate-val"></b></span><input type="range" id="v-rate" min="0.5" max="1.8" step="0.02"></label>'
    +'<button id="v-test">試聽（目前聲音＋個性）</button>'
-   +'<p class="sub">個性只改播報措辭與音調語速，不冒充真人或英雄聲音；你說「安靜」或「講重點」時指令優先，個性不會讓它多講。聲音數量依 Windows／瀏覽器已安裝的語音而定；想要更多女聲，可在 Windows 設定＞時間與語言＞語音 新增中文語音包後回來選。</p>';
+   +'<p class="sub">個性只改音調語速，不加固定口頭禪，播報只講有用資訊；不冒充真人或英雄聲音；你說「安靜」或「講重點」時指令優先，個性不會讓它多講。聲音數量依 Windows／瀏覽器已安裝的語音而定；想要更多女聲，可在 Windows 設定＞時間與語言＞語音 新增中文語音包後回來選。</p>';
   home.appendChild(panel);
   var cfg=window.LolVoice?window.LolVoice.normalizeCfg(window.__voiceCfg())
     :window.__voiceCfg();
@@ -1522,8 +1527,8 @@ var D=window.LolData,C=window.LolCoach;
     $('set-export').addEventListener('click',function(){
       var store={}; for(var i=0;i<localStorage.length;i++){
         var k=localStorage.key(i); store[k]=localStorage.getItem(k); }
-      download('lol-coach-settings-2026-12-14-35.json',
-        JSON.stringify(T.exportSettings(store,'2026-12-14-35'),null,2));
+      download('lol-coach-settings-2026-12-14-36.json',
+        JSON.stringify(T.exportSettings(store,'2026-12-14-36'),null,2));
       $('set-msg').textContent='已匯出（不含 token/密碼類欄位）';
     });
     $('set-import').addEventListener('change',function(){
@@ -1708,7 +1713,7 @@ var D=window.LolData,C=window.LolCoach;
     var T=window.LolTools;
     var p=document.createElement('div'); p.className='card'; p.id='tools-v24';
     p.innerHTML='<h3>工具箱擴充（v24）</h3>'
-      +'<p class="sub">版本 UI 2026-12-14-35・更新來源：GitHub 白名單 repo＋簽核欄位＋SHA-256 雜湊，三者不符不更新。</p>'
+      +'<p class="sub">版本 UI 2026-12-14-36・更新來源：GitHub 白名單 repo＋簽核欄位＋SHA-256 雜湊，三者不符不更新。</p>'
       +'<div id="storage-summary" class="sub"></div>'
       +'<h4>連線診斷</h4><button class="btn" id="conn-diag">檢查核心與客戶端</button> '
       +'<span id="conn-diag-out" class="sub"></span>'
@@ -1834,7 +1839,7 @@ var D=window.LolData,C=window.LolCoach;
       var root=document.createElement('div'); root.id='opgg-aux-root';
       root.style.cssText='max-width:560px;margin:16px auto;padding:0 12px';
       root.innerHTML='<h2 style="margin:8px 0">OP.GG 輔助視窗</h2>'
-        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-14-35）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
+        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-14-36）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
       document.body.appendChild(root);
       cp=root;
     } else if(auxMode){ cp=document.getElementById('opgg-aux-root'); }

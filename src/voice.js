@@ -8,7 +8,8 @@
    any real person, champion or creator voice. Actual voices depend
    on what Windows/Edge/Chrome has installed; we never invent voices.
    User commands always win over personality: muted stays silent and
-   brief mode gets no personality prefix (never longer). */
+   v36: personalities never add a fixed catchphrase/prefix;
+   broadcasts contain only the useful information itself. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.LolVoice = factory();
@@ -55,27 +56,28 @@
     return Math.min(hi, Math.max(lo, n));
   }
 
-  /* Broadcast personalities (v30). Original wording styles only.
-     prefix is prepended verbatim; the original sentence (times,
-     numbers, champion names, objectives) is never altered.
-     pitch/rate are small offsets on top of the user's sliders. */
+  /* Broadcast personalities (v30, catchphrases removed in v36).
+     A personality only adjusts pitch/rate; it must never prepend a
+     repeated slogan to every broadcast. The
+     original sentence (times, numbers, champion names, objectives)
+     is spoken exactly as supplied. */
   var PERSONALITIES = [
     { id: 'calm', name: '冷靜教練',
-      desc: '沉穩清楚、只講判斷，音調語速略降。',
-      prefix: '冷靜判斷，', pitch: -0.05, rate: -0.03,
-      preview: '冷靜判斷，小龍六十秒後刷新，先做視野再站位。' },
+      desc: '沉穩清楚、只講有用資訊，不加口頭禪，音調語速略降。',
+      pitch: -0.05, rate: -0.03,
+      preview: '小龍六十秒後刷新，先做視野再站位。' },
     { id: 'hype', name: '熱血主播',
-      desc: '像賽事主播一樣有氣勢，音調語速略升。',
-      prefix: '來了來了，這波關鍵！', pitch: 0.15, rate: 0.12,
-      preview: '來了來了！小龍六十秒後刷新，這波團戰要搶下來！' },
+      desc: '像賽事主播一樣有氣勢，不加口頭禪，音調語速略升。',
+      pitch: 0.15, rate: 0.12,
+      preview: '小龍六十秒後刷新，這波團戰要搶下來！' },
     { id: 'gentle', name: '溫柔陪玩',
-      desc: '輕聲陪你打，不催不罵，語速略慢。',
-      prefix: '慢慢來，我們一起看，', pitch: 0.08, rate: -0.06,
-      preview: '慢慢來，小龍六十秒後刷新，我們一起把視野做好，不急。' },
+      desc: '輕聲陪你打，不催不罵、不加口頭禪，語速略慢。',
+      pitch: 0.08, rate: -0.06,
+      preview: '小龍六十秒後刷新，我們一起把視野做好，不急。' },
     { id: 'roast', name: '毒舌損友',
-      desc: '輕鬆吐槽像損友，不辱罵、不針對個人。',
-      prefix: '欸欸，別夢遊了，', pitch: 0.05, rate: 0.05,
-      preview: '欸欸，別夢遊了，小龍六十秒後刷新，視野先插好，拜託。' }
+      desc: '輕鬆吐槽像損友，不辱罵、不針對個人、不加口頭禪。',
+      pitch: 0.05, rate: 0.05,
+      preview: '小龍六十秒後刷新，視野先插好，拜託。' }
   ];
   var DEFAULT_PERSONA = 'calm';
   function personalityOf(id) {
@@ -84,16 +86,14 @@
     return PERSONALITIES[0]; // unknown -> default, never crash
   }
   /* Style one broadcast line. state = {muted, brief} user commands:
-     muted (and not a forced answer) -> null, personality must never
-     make a muted coach speak; brief -> text unchanged, personality
-     must never make a brief line longer. Facts are preserved: the
-     original text is kept verbatim after the prefix. */
+     muted (and not a forced answer) -> null. Otherwise return the
+     useful text verbatim for every personality: no fixed prefix,
+     no repeated catchphrase, and brief mode is never lengthened. */
   function styleBroadcast(text, personaId, state, force) {
     var t = String(text || '');
     if (!t) return t;
     if (state && state.muted && !force) return null;
-    if (state && state.brief) return t;
-    return personalityOf(personaId).prefix + t;
+    return t;
   }
   function previewText(personaId) {
     return personalityOf(personaId).preview;
