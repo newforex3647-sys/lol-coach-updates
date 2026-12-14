@@ -934,7 +934,7 @@ window.__speakBroadcast=function(text,force){
   var home=$('page-home'); if(!home||!window.LolCompanion) return;
   var panel=document.createElement('div');
   panel.className='card'; panel.style.marginBottom='14px'; panel.style.display='none';
-  panel.innerHTML='<h3>對戰玩家資訊（只顯示計分板沒有的）</h3><div id="ingame-cards"></div>'; panel.style.marginBottom='6px';
+  panel.innerHTML='<h3>即時差距（每路金幣差／等級差／裝備價值差）</h3><div id="ingame-cards"></div>'; panel.style.marginBottom='6px';
   home.insertBefore(panel, home.firstChild.nextSibling);
   var cache={};
   function keyOf(p){ return p.puuid||(p.summonerId?'id'+p.summonerId:'name'+p.name); }
@@ -974,8 +974,7 @@ window.__speakBroadcast=function(text,force){
       if(!t.order.length&&!t.chaos.length){ panel.style.display='none'; return; }
       panel.style.display='block';
       var an=window.LolCompanion.teamAnalysis(t, live.gameData&&live.gameData.gameTime);
-      $('ingame-cards').innerHTML='<p style="margin:2px 0"><strong>裝備經濟：</strong>藍隊 '+an.orderGold+' vs 紅隊 '+an.chaosGold
-        +'（差距 '+(an.goldDiff>=0?'+':'')+an.goldDiff+'）</p>'
+      $('ingame-cards').innerHTML='<div style="font-size:22px;font-weight:900;margin:2px 0">團隊經濟差 <span style="color:'+(an.goldDiff>=0?'#4da3ff':'#ff6b6b')+'">'+(an.goldDiff>=0?'藍隊 +':'紅隊 +')+Math.abs(an.goldDiff)+'</span> <span class="sub">藍 '+an.orderGold+' vs 紅 '+an.chaosGold+'（裝備價值合計）</span></div>'
         +'<div style="font-size:16px;font-weight:800;margin:4px 0">團戰勝率估算：<span style="color:#4da3ff">藍隊 '+an.orderWin+'%</span> vs <span style="color:#ff6b6b">紅隊 '+an.chaosWin+'%</span></div>'
         +'<div class="bar"><i style="width:'+an.orderWin+'%"></i></div>'
         +t.order.map(function(p,i){
@@ -983,7 +982,7 @@ window.__speakBroadcast=function(text,force){
             var win=Math.max(20,Math.min(80,Math.round(50+((p.itemValue||0)-(q.itemValue||0))/60+(p.level-(q.level||0))*4+((p.k-p.d)-((q.k||0)-(q.d||0)))*3)));
             return '<div style="display:grid;grid-template-columns:1fr 84px 1fr;gap:6px;align-items:stretch;margin:4px 0">'
               +card(p)
-              +'<div style="text-align:center;align-self:center;font-weight:800;font-size:12px">對位勝率<br><span style="color:#fbbf24;font-size:15px">'+win+'% : '+(100-win)+'%</span></div>'
+              +'<div style="text-align:center;align-self:center;font-weight:800;font-size:12px">對位勝率<br><span style="color:#fbbf24;font-size:15px">'+win+'% : '+(100-win)+'%</span><br><span style="font-size:16px;color:'+(((p.itemValue||0)-(q.itemValue||0))>=0?'#4da3ff':'#ff6b6b')+'">金差 '+(((p.itemValue||0)-(q.itemValue||0))>=0?'+':'')+((p.itemValue||0)-(q.itemValue||0))+'</span><br>等級差 '+((p.level-(q.level||0))>=0?'+':'')+(p.level-(q.level||0))+'<br><span class="sub">裝備 '+(p.itemValue||0)+' vs '+(q.itemValue||0)+'</span></div>'
               +(q.name?card(q):'<div class="card">—</div>')+'</div>';
           }).join('');
       // Enemy respawn reminder (visible Live Client info)
@@ -1525,8 +1524,8 @@ var D=window.LolData,C=window.LolCoach;
     $('set-export').addEventListener('click',function(){
       var store={}; for(var i=0;i<localStorage.length;i++){
         var k=localStorage.key(i); store[k]=localStorage.getItem(k); }
-      download('lol-coach-settings-2026-12-14-37.json',
-        JSON.stringify(T.exportSettings(store,'2026-12-14-37'),null,2));
+      download('lol-coach-settings-2026-12-14-38.json',
+        JSON.stringify(T.exportSettings(store,'2026-12-14-38'),null,2));
       $('set-msg').textContent='已匯出（不含 token/密碼類欄位）';
     });
     $('set-import').addEventListener('change',function(){
@@ -1711,7 +1710,7 @@ var D=window.LolData,C=window.LolCoach;
     var T=window.LolTools;
     var p=document.createElement('div'); p.className='card'; p.id='tools-v24';
     p.innerHTML='<h3>工具箱擴充（v24）</h3>'
-      +'<p class="sub">版本 UI 2026-12-14-37・更新來源：GitHub 白名單 repo＋簽核欄位＋SHA-256 雜湊，三者不符不更新。</p>'
+      +'<p class="sub">版本 UI 2026-12-14-38・更新來源：GitHub 白名單 repo＋簽核欄位＋SHA-256 雜湊，三者不符不更新。</p>'
       +'<div id="storage-summary" class="sub"></div>'
       +'<h4>連線診斷</h4><button class="btn" id="conn-diag">檢查核心與客戶端</button> '
       +'<span id="conn-diag-out" class="sub"></span>'
@@ -1837,7 +1836,7 @@ var D=window.LolData,C=window.LolCoach;
       var root=document.createElement('div'); root.id='opgg-aux-root';
       root.style.cssText='max-width:560px;margin:16px auto;padding:0 12px';
       root.innerHTML='<h2 style="margin:8px 0">OP.GG 輔助視窗</h2>'
-        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-14-37）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
+        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-14-38）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
       document.body.appendChild(root);
       cp=root;
     } else if(auxMode){ cp=document.getElementById('opgg-aux-root'); }
