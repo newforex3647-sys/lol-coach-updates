@@ -981,9 +981,9 @@ window.__speakBroadcast=function(text,force){
             var q=t.chaos[i]||{};
             var LANES=['上路','打野','中路','下路','輔助']; var laneLabel=LANES[i]||'';
             var win=Math.max(20,Math.min(80,Math.round(50+((p.itemValue||0)-(q.itemValue||0))/75+(p.level-(q.level||0))*3.5+((p.k-p.d)-((q.k||0)-(q.d||0)))*2.2+((p.a||0)-(q.a||0))*0.6+((p.cs||0)-(q.cs||0))/12+(((p.items||[]).length)-((q.items||[]).length))*1.5)));
-            return '<div style="display:grid;grid-template-columns:minmax(0,340px) 120px minmax(0,340px);justify-content:center;gap:6px;align-items:stretch;margin:4px auto;max-width:820px">'
+            return '<div style="display:grid;grid-template-columns:minmax(0,330px) 156px minmax(0,330px);justify-content:center;gap:10px;align-items:stretch;margin:6px auto;max-width:860px">'
               +card(p)
-              +'<div style="text-align:center;align-self:center;font-weight:800;font-size:12px"><span style="color:#fbbf24;font-size:14px">'+laneLabel+'</span><br>對位勝率<br><span style="color:#fbbf24;font-size:15px">'+win+'% : '+(100-win)+'%</span><br><span style="font-size:16px;color:'+(((p.itemValue||0)-(q.itemValue||0))>=0?'#4da3ff':'#ff6b6b')+'">金差 '+(((p.itemValue||0)-(q.itemValue||0))>=0?'+':'')+((p.itemValue||0)-(q.itemValue||0))+'</span><br>等級差 '+((p.level-(q.level||0))>=0?'+':'')+(p.level-(q.level||0))+'<br><span class="sub">裝備 '+(p.itemValue||0)+' vs '+(q.itemValue||0)+'</span></div>'
+              +'<div style="text-align:center;align-self:center;line-height:1.75;padding:4px 2px"><div style="color:#fbbf24;font-weight:900;font-size:15px;letter-spacing:2px">'+laneLabel+'</div><div style="font-size:11px;opacity:.75">對位勝率</div><div style="color:#fbbf24;font-weight:900;font-size:19px;line-height:1.4">'+win+'% : '+(100-win)+'%</div><div style="font-size:17px;font-weight:900;color:'+(((p.itemValue||0)-(q.itemValue||0))>=0?'#4da3ff':'#ff6b6b')+'">金差 '+(((p.itemValue||0)-(q.itemValue||0))>=0?'+':'')+((p.itemValue||0)-(q.itemValue||0))+'</div><div style="font-size:13px;font-weight:700">等級差 '+((p.level-(q.level||0))>=0?'+':'')+(p.level-(q.level||0))+'</div><div class="sub" style="font-size:11px">裝備 '+(p.itemValue||0)+' vs '+(q.itemValue||0)+'</div></div>'
               +(q.name?card(q):'<div class="card">—</div>')+'</div>';
           }).join('');
       // Enemy respawn reminder (visible Live Client info)
@@ -1261,9 +1261,9 @@ var D=window.LolData,C=window.LolCoach;
         var byName={}; if(window.LolSnapshot) window.LolSnapshot.champions.forEach(function(c){byName[c.name]=c;});
         var mc=byName[mine.championName], tc=byName[theirs.championName];
         var win=(mc&&tc)?Math.max(35,Math.min(65,Math.round(50+((mc.stats.attackrange||0)-(tc.stats.attackrange||0))/40+((mc.info.attack+mc.info.defense+mc.info.magic)-(tc.info.attack+tc.info.defense+tc.info.magic))*0.7+((mc.stats.hp||0)-(tc.stats.hp||0))/120))):50;
-        return '<div style="display:grid;grid-template-columns:minmax(0,300px) 110px minmax(0,300px);justify-content:center;align-items:center;gap:10px;margin:8px auto;max-width:740px">'
+        return '<div style="display:grid;grid-template-columns:minmax(0,300px) 148px minmax(0,300px);justify-content:center;align-items:center;gap:12px;margin:8px auto;max-width:790px">'
           +'<div style="text-align:right;color:#4da3ff;font-weight:700">'+esc(mine.championName)+' '+win+'%</div>'
-          +'<div style="text-align:center;font-weight:800">'+p[1]+'<br><span style="color:#fbbf24">'+win+'% : '+(100-win)+'%</span></div>'
+          +'<div style="text-align:center;line-height:1.8"><div style="font-weight:900;font-size:15px;letter-spacing:2px">'+p[1]+'</div><div style="color:#fbbf24;font-weight:900;font-size:18px">'+win+'% : '+(100-win)+'%</div></div>'
           +'<div style="color:#ff6b6b;font-weight:700">'+(100-win)+'% '+esc(theirs.championName)+'</div>'
           +'<div class="bar" style="grid-column:1/4"><i style="width:'+win+'%"></i></div></div>';
       }).join('');
@@ -1558,8 +1558,8 @@ var D=window.LolData,C=window.LolCoach;
     $('set-export').addEventListener('click',function(){
       var store={}; for(var i=0;i<localStorage.length;i++){
         var k=localStorage.key(i); store[k]=localStorage.getItem(k); }
-      download('lol-coach-settings-2026-12-14-41.json',
-        JSON.stringify(T.exportSettings(store,'2026-12-14-41'),null,2));
+      download('lol-coach-settings-2026-12-14-42.json',
+        JSON.stringify(T.exportSettings(store,'2026-12-14-42'),null,2));
       $('set-msg').textContent='已匯出（不含 token/密碼類欄位）';
     });
     $('set-import').addEventListener('change',function(){
@@ -1744,7 +1744,7 @@ var D=window.LolData,C=window.LolCoach;
     var T=window.LolTools;
     var p=document.createElement('div'); p.className='card'; p.id='tools-v24';
     p.innerHTML='<h3>工具箱擴充（v24）</h3>'
-      +'<p class="sub">版本 UI 2026-12-14-41・更新來源：GitHub 白名單 repo＋簽核欄位＋SHA-256 雜湊，三者不符不更新。</p>'
+      +'<p class="sub">版本 UI 2026-12-14-42・更新來源：GitHub 白名單 repo＋簽核欄位＋SHA-256 雜湊，三者不符不更新。</p>'
       +'<div id="storage-summary" class="sub"></div>'
       +'<h4>連線診斷</h4><button class="btn" id="conn-diag">檢查核心與客戶端</button> '
       +'<span id="conn-diag-out" class="sub"></span>'
@@ -1870,7 +1870,7 @@ var D=window.LolData,C=window.LolCoach;
       var root=document.createElement('div'); root.id='opgg-aux-root';
       root.style.cssText='max-width:560px;margin:16px auto;padding:0 12px';
       root.innerHTML='<h2 style="margin:8px 0">OP.GG 輔助視窗</h2>'
-        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-14-41）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
+        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-14-42）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
       document.body.appendChild(root);
       cp=root;
     } else if(auxMode){ cp=document.getElementById('opgg-aux-root'); }
