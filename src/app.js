@@ -934,7 +934,7 @@ window.__speakBroadcast=function(text,force){
   var home=$('page-home'); if(!home||!window.LolCompanion) return;
   var panel=document.createElement('div');
   panel.className='card'; panel.style.marginBottom='14px'; panel.style.display='none';
-  panel.innerHTML='<h3>對戰玩家資訊</h3><div id="ingame-cards"></div>'; panel.style.marginBottom='6px';
+  panel.innerHTML='<h3>對戰玩家資訊（只顯示計分板沒有的）</h3><div id="ingame-cards"></div>'; panel.style.marginBottom='6px';
   home.insertBefore(panel, home.firstChild.nextSibling);
   var cache={};
   function keyOf(p){ return p.puuid||(p.summonerId?'id'+p.summonerId:'name'+p.name); }
@@ -950,11 +950,9 @@ window.__speakBroadcast=function(text,force){
     var champIcon='';
     if(SNAP){ var cc=SNAP.champions.find(function(x){return x.name===p.champion;});
       if(cc) champIcon='<img src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/'+cc.id+'.png" width="40" height="40" style="border-radius:8px;vertical-align:middle;margin-right:8px">'; }
-    return '<div class="card"><div style="font-weight:800">'+champIcon+esc(p.name)+'</div>'
-     +'<div class="sub">'+esc(p.champion)+' · 等級 '+p.level+' · '+p.k+'/'+p.d+'/'+p.a+' · 補兵 '+p.cs
-     +(p.dead?' · 陣亡 '+p.respawn+'秒':'')+'</div>'
+    return '<div class="card"><div style="font-weight:800">'+champIcon+esc(p.name)+' · '+esc(p.champion)+'</div>'
      +(rank?'<div class="sub">'+esc(rank.tier+' '+rank.division)+' '+rank.lp+'LP</div>':'')
-     +'<div class="sub">裝備價值 '+p.itemValue+' · '+(p.items||[]).slice(0,6).join('、')+'</div>'
+     +'<div class="sub">裝備價值 '+p.itemValue+'</div>'
      +(matches.length?'<div class="sub">近 '+matches.length+' 場勝率 '+Math.round(wins/matches.length*100)+'%</div>'
        +matches.slice(0,0).map(function(m){
          return '<div class="sub '+(m.result==='W'?'win':'lose')+'">'+(m.result==='W'?'勝':'敗')+' '+esc(m.championName)+' '+m.k+'/'+m.d+'/'+m.a+'</div>';}).join(''):'')
@@ -1527,8 +1525,8 @@ var D=window.LolData,C=window.LolCoach;
     $('set-export').addEventListener('click',function(){
       var store={}; for(var i=0;i<localStorage.length;i++){
         var k=localStorage.key(i); store[k]=localStorage.getItem(k); }
-      download('lol-coach-settings-2026-12-14-36.json',
-        JSON.stringify(T.exportSettings(store,'2026-12-14-36'),null,2));
+      download('lol-coach-settings-2026-12-14-37.json',
+        JSON.stringify(T.exportSettings(store,'2026-12-14-37'),null,2));
       $('set-msg').textContent='已匯出（不含 token/密碼類欄位）';
     });
     $('set-import').addEventListener('change',function(){
@@ -1713,7 +1711,7 @@ var D=window.LolData,C=window.LolCoach;
     var T=window.LolTools;
     var p=document.createElement('div'); p.className='card'; p.id='tools-v24';
     p.innerHTML='<h3>工具箱擴充（v24）</h3>'
-      +'<p class="sub">版本 UI 2026-12-14-36・更新來源：GitHub 白名單 repo＋簽核欄位＋SHA-256 雜湊，三者不符不更新。</p>'
+      +'<p class="sub">版本 UI 2026-12-14-37・更新來源：GitHub 白名單 repo＋簽核欄位＋SHA-256 雜湊，三者不符不更新。</p>'
       +'<div id="storage-summary" class="sub"></div>'
       +'<h4>連線診斷</h4><button class="btn" id="conn-diag">檢查核心與客戶端</button> '
       +'<span id="conn-diag-out" class="sub"></span>'
@@ -1839,7 +1837,7 @@ var D=window.LolData,C=window.LolCoach;
       var root=document.createElement('div'); root.id='opgg-aux-root';
       root.style.cssText='max-width:560px;margin:16px auto;padding:0 12px';
       root.innerHTML='<h2 style="margin:8px 0">OP.GG 輔助視窗</h2>'
-        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-14-36）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
+        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-14-37）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
       document.body.appendChild(root);
       cp=root;
     } else if(auxMode){ cp=document.getElementById('opgg-aux-root'); }
