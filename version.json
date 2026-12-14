@@ -1,13 +1,13 @@
 {
-  "version": "2026-12-14-43",
+  "version": "2026-12-14-44",
   "repo": "newforex3647-sys/lol-coach-updates",
   "branch": "main",
   "publisher": "localfirsttools",
   "channel": "stable",
-  "generatedAt": "2026-12-14T15:53:40.864Z",
+  "generatedAt": "2026-12-14T16:04:39.171Z",
   "files": {
-    "index.html": "d619639ebc996bb35a58f7ab49758fdd58892b9c9d27f2124df80d9ca0c2489d",
-    "src/app.js": "6fe1c79c08011c61f5b639f0dffcb58687c8570758d8dc32e8629633dc80cb83",
+    "index.html": "62251bff605b0b0d75722dba0286cbeb26b8c8bd1d349b8424588baf767351e6",
+    "src/app.js": "3ed5362b718fdd064aabf6fc034855306bf8af68367ce6c20a82d0825a7154a9",
     "src/companion.js": "060ee73ca09e91f795e315210a973ad7639e0a213c0e0270d1263d9fcd75c1db",
     "src/reminders.js": "909aecc91a120ab9a0b698029a058c7dcddc8a62cb76c4bf1161ffe8824c5a13",
     "src/lcu.js": "44473d38b5db76e1b997b53fb0749067f1bc0f3e3c890a8d02fb28727421dcda",
