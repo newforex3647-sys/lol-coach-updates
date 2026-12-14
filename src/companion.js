@@ -392,14 +392,39 @@
     presetFor:presetFor,
     jungleWarnings:jungleWarnings, earlyGankWindow:earlyGankWindow,
     waveAdvice:waveAdvice, parseSpellUse:parseSpellUse, SPELL_CD:SPELL_CD,
+    // Economy-dominant win-rate estimates. Gold already reflects kills,
+    // CS and items, so those are NOT added again at full weight (that
+    // double-counting produced contradictions like gold -1017 yet 73%,
+    // or even team gold yet 82%). Non-gold terms are small and capped,
+    // and a clear gold lead can never be flipped by them.
+    laneWinRate: function(p, q){
+      p=p||{}; q=q||{};
+      function clamp(v,lo,hi){ return Math.max(lo,Math.min(hi,v)); }
+      var goldDiff=(p.itemValue||0)-(q.itemValue||0);
+      var goldTerm=clamp(goldDiff/85,-28,28);
+      var other=clamp(((p.level||0)-(q.level||0))*2,-6,6)
+        + clamp((((p.k||0)-(p.d||0))-((q.k||0)-(q.d||0)))*0.8,-4,4);
+      other=clamp(other,-6,6);
+      var score=50+goldTerm+other;
+      if(goldDiff<=-400) score=Math.min(score,49);
+      if(goldDiff>=400) score=Math.max(score,51);
+      return clamp(Math.round(score),20,80);
+    },
     teamAnalysis: function(teams, gameTime){
       function agg(list){ return list.reduce(function(s,p){
-        return {gold:s.gold+(p.itemValue||0), kills:s.kills+p.k, level:s.level+p.level,
+        return {gold:s.gold+(p.itemValue||0), kills:s.kills+(p.k||0), level:s.level+(p.level||0),
           alive:s.alive+(p.dead?0:1)}; },{gold:0,kills:0,level:0,alive:0}); }
+      function clamp(v,lo,hi){ return Math.max(lo,Math.min(hi,v)); }
       var o=agg(teams.order||[]), ch=agg(teams.chaos||[]);
       var diff=o.gold-ch.gold;
-      var score=50 + Math.max(-35,Math.min(35,diff/150)) + (o.kills-ch.kills)*3
-        + (o.level-ch.level)*1 + (o.alive-ch.alive)*6;
+      var goldTerm=clamp(diff/190,-32,32);
+      var other=clamp((o.alive-ch.alive)*3,-9,9)
+        + clamp((o.level-ch.level)*0.4,-3,3)
+        + clamp((o.kills-ch.kills)*0.3,-3,3);
+      other=clamp(other,-9,9);
+      var score=50+goldTerm+other;
+      if(diff<=-1000) score=Math.min(score,49);
+      if(diff>=1000) score=Math.max(score,51);
       var late = gameTime && gameTime > 1800 ? Math.max(0.35, 1 - (gameTime-1800)/1800) : 1;
       score = 50 + (score-50) * late;
       score=Math.max(15,Math.min(85,Math.round(score)));
