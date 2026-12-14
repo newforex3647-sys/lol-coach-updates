@@ -145,3 +145,37 @@ label.toggle{padding:7px 0}
 .status-hero{font-size:18px}
 main{padding:12px 16px}
 h3{margin:6px 0}
+
+/* v35 compact in-game home: ten players + three switches on one screen */
+:root{--text:#f4f7fc;--muted:#bccadb}
+body.light{--text:#0f1a29;--muted:#3d4f66}
+body{font-size:13px;line-height:1.4}
+.layout{width:100%}
+aside{width:136px;flex:0 0 136px;padding:10px 8px;gap:8px}
+.brand{gap:7px}.brand .mark{font-size:14px;padding:6px 8px;border-radius:9px}
+.brand strong{font-size:13px;white-space:nowrap}.brand small{font-size:11px;white-space:nowrap}
+nav button{font-size:13px;padding:6px 8px;white-space:nowrap}
+.side-note{font-size:11px;line-height:1.45}
+#version-stamp{font-size:12px;padding:3px 8px!important}
+main{flex:1;min-width:0;padding:8px 12px}
+header{gap:8px}h1{font-size:17px;margin:0}
+.badge{font-size:12px;padding:3px 10px;color:var(--text)}
+button.ghost,.btn{font-size:13px;padding:5px 11px}
+.card{padding:6px 10px;margin-bottom:6px;border-radius:10px}
+.card h3{font-size:13px;color:#dbe7f5;margin:0 0 4px}
+body.light .card h3{color:#24344a}
+.status-hero{font-size:16px;line-height:1.35}
+.sub{font-size:12px;line-height:1.4;margin-top:2px}
+.quick{grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}
+.quick button{padding:6px 10px;font-size:14px;line-height:1.35;border-radius:10px}
+.quick .card{margin:0;padding:6px 10px}
+.quick select{font-size:13px!important;padding:4px 6px!important}
+#ingame-cards .card{padding:5px 8px;font-size:13px;line-height:1.4;margin:0}
+#ingame-cards .sub{font-size:12px;line-height:1.4}
+#ingame-cards img{width:28px;height:28px}
+#ingame-cards p{margin:2px 0}
+.bar{height:6px}
+label.toggle{padding:5px 0}
+th,td{padding:5px 6px;font-size:13px}
+.grid{gap:6px}
+@media(max-width:760px){aside{width:76px;flex-basis:76px}.quick{grid-template-columns:repeat(2,1fr)}main{padding:8px}}
