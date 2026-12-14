@@ -135,11 +135,17 @@
       out.push('隊伍目前缺射手，後期持續輸出會不足。');
     }
     if (me && !me.championId && me.position) {
-      out.push('你的位置是 ' + me.position + '，先看隊伍缺什麼再決定英雄。');
+      out.push('你的位置是 ' + ({top:'上路',jungle:'打野',middle:'中路',bottom:'下路',utility:'輔助'}[me.position]||me.position) + '，先看隊伍缺什麼再決定英雄。');
     }
     if (summary.myBans && summary.myBans.length) {
       out.push('我方已 Ban：' + summary.myBans.join('、') + '。');
     }
+    var pickedNames = picked.map(function(p){ return p.championName; }).filter(Boolean);
+    if (pickedNames.length) out.unshift('我方已選：' + pickedNames.join('、') + '。');
+    var enemyNames = (summary.theirTeam||[]).filter(function(p){return p.championId;})
+      .map(function(p){ return p.championName; });
+    if (enemyNames.length) out.push('敵方已選：' + enemyNames.join('、') + '，注意對位克制。');
+    if (me && me.championId) out.push('你已選 ' + me.championName + '，下方有推薦符文可一鍵套用。');
     if (!out.length) out.push('陣容目前沒有明顯缺口，選你最熟練的英雄。');
     return out;
   }

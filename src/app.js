@@ -71,7 +71,7 @@ function officialChampionsHtml(result,query){
 $('page-champions').innerHTML='<p class="sub">正在載入 Data Dragon 官方英雄資料…</p>'+demoChampionsHtml();
 if(window.LolDataDragon){
   window.LolDataDragon.loadChampions().then(function(result){
-    var badge=$('conn-badge'); if(badge) badge.textContent='英雄資料：Data Dragon '+result.version+'（戰績仍為示範）';
+    var badge=$('conn-badge'); if(badge) badge.textContent='英雄資料：Data Dragon '+result.version;
     function render(q){
       var keep=['opgg-panel','tier-panel','detail-panel'].map(function(id){
         return document.getElementById(id); }).filter(Boolean);
@@ -474,7 +474,12 @@ window.__speakBroadcast=function(text,force){
       if(st.connected&&st.phase){
         var phase=window.LolLcu.PHASE_LABELS[st.phase]||st.phase;
         $('hero-status').textContent='已連上 LOL · 目前：'+phase;
-        $('hero-sub').textContent='點左邊「連線狀態」看你的帳號與真實戰績，或打開下面三個開關。';
+        var badge=$('conn-badge');
+        if(badge){ var nm=(badge.textContent.match(/已連接客戶端 · ([^·]+)/)||[])[1];
+          badge.textContent='已連接客戶端 · '+(nm?nm.trim()+' · ':'')+phase; }
+        $('hero-sub').textContent=st.phase==='ChampSelect'?'選角中：下方即時顯示雙方陣容與對位。'
+          :st.phase==='InProgress'?'遊戲中：下方即時顯示十人資訊與對位勝率。'
+          :'排隊或大廳中，開關設定好即可。';
       } else {
         $('hero-status').textContent='還沒連上 LOL';
         $('hero-sub').textContent='請先開啟 LOL 客戶端並登入，然後重新整理這個頁面。';
@@ -484,7 +489,7 @@ window.__speakBroadcast=function(text,force){
       $('hero-sub').textContent='請確認 start-coach.bat 的黑色視窗還開著，並已登入 LOL。';
     });
   }
-  check(); setInterval(check, 10000);
+  check(); setInterval(check, 3000);
 })();
 
 
@@ -518,13 +523,21 @@ window.__speakBroadcast=function(text,force){
            +'<span style="color:#ff6b6b">敵方 '+(100-mp)+'%</span></div>'
            +'<div class="bar"><i style="width:'+mp+'%"></i></div>'
            +'<p class="sub">依陣容完整度估算，非真實勝率資料</p>';})()
-       +s.myTeam.map(function(p,i){
-           var q=(s.theirTeam||[])[i]||{};
-           return '<div style="display:grid;grid-template-columns:1fr 110px 1fr;gap:12px;align-items:center;margin:8px 0">'
-             +'<div style="text-align:right;color:#4da3ff;font-weight:700">'+(p.isMe?'你 · ':'')+esc(p.championName||'未選')+'</div>'
-             +'<div style="text-align:center;font-weight:800">'+esc(p.position||'—')+'</div>'
-             +'<div style="color:#ff6b6b;font-weight:700">'+esc(q.championName||'未選')+'</div></div>';
-         }).join('')+'<p class="sub">我方 Ban：'+esc(s.myBans.join('、')||'無')+'｜敵方 Ban：'+esc(s.theirBans.join('、')||'無')+'</p>'
+       +(function(){
+           var ORDER={top:0,jungle:1,middle:2,bottom:3,utility:4};
+           var ZH={top:'上路',jungle:'打野',middle:'中路',bottom:'下路',utility:'輔助'};
+           function icon(name){ var c=SNAP&&SNAP.champions.filter(function(x){return x.name===name;})[0];
+             return c?'<img src="https://ddragon.leagueoflegends.com/cdn/'+SNAP.version+'/img/champion/'+c.id+'.png" width="28" height="28" style="border-radius:6px;vertical-align:middle" alt=""> ':''; }
+           var mine=s.myTeam.slice().sort(function(x,y){return (ORDER[x.position]??9)-(ORDER[y.position]??9);});
+           var theirs=(s.theirTeam||[]).slice().sort(function(x,y){return (ORDER[x.position]??9)-(ORDER[y.position]??9);});
+           return mine.map(function(p,i){
+             var q=theirs[i]||{};
+             return '<div style="display:grid;grid-template-columns:1fr 70px 1fr;gap:8px;align-items:center;margin:4px 0">'
+               +'<div style="text-align:right;color:#4da3ff;font-weight:700">'+icon(p.championName)+(p.isMe?'你 · ':'')+esc(p.championName||'未選')+'</div>'
+               +'<div style="text-align:center;font-weight:800">'+esc(ZH[p.position]||'—')+'</div>'
+               +'<div style="color:#ff6b6b;font-weight:700">'+icon(q.championName)+esc(q.championName||'未選')+'</div></div>';
+           }).join('');
+         })()+'<p class="sub">我方 Ban：'+esc(s.myBans.join('、')||'無')+'｜敵方 Ban：'+esc(s.theirBans.join('、')||'無')+'</p>'
        +'<h3 style="margin-top:12px">教練建議</h3>'
        +advice.map(function(x){return '<p>• '+esc(x)+'</p>';}).join('');
     }).catch(function(){ panel.style.display='none'; });
@@ -557,7 +570,7 @@ window.__speakBroadcast=function(text,force){
     var matches=data?window.LolLcu.normalizeMatches(data.matches,
       (function(){var m={};if(SNAP)SNAP.champions.forEach(function(c){m[String(c.key)]=c;});return m;})()):[];
     var wins=matches.filter(function(m){return m.result==='W';}).length;
-    var name=me?(me.gameName||me.displayName||'玩家')+(me.tagLine?' #'+me.tagLine:''):'讀取中…';
+    var name=me?(me.gameName||me.displayName||'玩家')+(me.tagLine?' #'+me.tagLine:''):(p.puuid||p.summonerId?'讀取中…':'匿名玩家（官方隱藏，進遊戲後公開）');
     var met=(p.puuid&&!p.isMe)?metBefore(p.puuid,name):null;
     var posZh={top:'上路',jungle:'打野',middle:'中路',bottom:'下路',utility:'輔助'}[p.position]||p.position||'';
     var icon=me&&me.profileIconId!=null
@@ -1098,7 +1111,10 @@ window.__speakBroadcast=function(text,force){
        +'<p><strong>技能加點：</strong>'+esc(g.skill)+'</p>'
        +'<p><strong>起始裝備：</strong>'+esc(g.start)+'</p>'
        +'<p><strong>核心裝備：</strong>'+esc(g.core)+'</p>'
-       +'<p><strong>符文預設：</strong>'+esc(preset.name)+'（通用預設，非勝率資料）</p>'
+       +'<div id="rune-rec" style="border:2px solid #fbbf24;border-radius:10px;padding:10px;margin:10px 0">'
+       +'<strong style="font-size:18px">推薦符文</strong> <span class="sub">讀取 OP.GG 真實資料中…</span>'
+       +'<div id="rune-rec-body"><p>通用預設：'+esc(preset.name)+'</p></div>'
+       +'<button class="btn primary" id="rune-apply">一鍵套用符文＋技能</button> <span id="rune-apply-status" class="sub"></span></div>'
        +'<p><strong>教練提醒：</strong>'+esc(g.tip)+'</p>'
        +(function(){
           var enemy=(s.theirTeam||[]).find(function(p){
@@ -1195,12 +1211,14 @@ var D=window.LolData,C=window.LolCoach;
   home.insertBefore(panel, home.firstChild.nextSibling);
   var POS=[['top','上路'],['jungle','打野'],['middle','中路'],['bottom','下路'],['utility','輔助']];
   function refresh(){
-    window.LolLcu.get('/champ-select').then(function(s){
-      if(!s||!s.myTeam){ panel.style.display='none'; return; }
+    window.LolLcu.get('/champ-select').then(function(session){
+      var byKey={}; if(window.LolSnapshot)window.LolSnapshot.champions.forEach(function(c){byKey[String(c.key)]=c;});
+      var s=window.LolCompanion.champSelectSummary(session,byKey);
+      if(!s||!s.myTeam.length){ panel.style.display='none'; return; }
       panel.style.display='block';
       var rows=POS.map(function(p){
         var mine=s.myTeam.find(function(x){return x.position===p[0];});
-        var theirs=s.theirTeam.find(function(x){return x.position===p[0];})
+        var theirs=s.theirTeam.find(function(x){return x.position===p[0]&&x.championId;})
           || s.theirTeam.find(function(x){return x.championId&&window.LolCompanion.inferEnemyLane(x.championName)===p[0];});
         if(!mine||!mine.championId||!theirs||!theirs.championId)
           return '<p>'+p[1]+'：等待雙方選角</p>';
@@ -1502,8 +1520,8 @@ var D=window.LolData,C=window.LolCoach;
     $('set-export').addEventListener('click',function(){
       var store={}; for(var i=0;i<localStorage.length;i++){
         var k=localStorage.key(i); store[k]=localStorage.getItem(k); }
-      download('lol-coach-settings-2026-12-14-33.json',
-        JSON.stringify(T.exportSettings(store,'2026-12-14-33'),null,2));
+      download('lol-coach-settings-2026-12-14-34.json',
+        JSON.stringify(T.exportSettings(store,'2026-12-14-34'),null,2));
       $('set-msg').textContent='已匯出（不含 token/密碼類欄位）';
     });
     $('set-import').addEventListener('change',function(){
@@ -1688,7 +1706,7 @@ var D=window.LolData,C=window.LolCoach;
     var T=window.LolTools;
     var p=document.createElement('div'); p.className='card'; p.id='tools-v24';
     p.innerHTML='<h3>工具箱擴充（v24）</h3>'
-      +'<p class="sub">版本 UI 2026-12-14-33・更新來源：GitHub 白名單 repo＋簽核欄位＋SHA-256 雜湊，三者不符不更新。</p>'
+      +'<p class="sub">版本 UI 2026-12-14-34・更新來源：GitHub 白名單 repo＋簽核欄位＋SHA-256 雜湊，三者不符不更新。</p>'
       +'<div id="storage-summary" class="sub"></div>'
       +'<h4>連線診斷</h4><button class="btn" id="conn-diag">檢查核心與客戶端</button> '
       +'<span id="conn-diag-out" class="sub"></span>'
@@ -1814,7 +1832,7 @@ var D=window.LolData,C=window.LolCoach;
       var root=document.createElement('div'); root.id='opgg-aux-root';
       root.style.cssText='max-width:560px;margin:16px auto;padding:0 12px';
       root.innerHTML='<h2 style="margin:8px 0">OP.GG 輔助視窗</h2>'
-        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-14-33）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
+        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-14-34）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
       document.body.appendChild(root);
       cp=root;
     } else if(auxMode){ cp=document.getElementById('opgg-aux-root'); }
@@ -1928,4 +1946,38 @@ var D=window.LolData,C=window.LolCoach;
     }
   }
   ensure(); setInterval(ensure,2000);
+})();
+
+// Rune recommendation: OP.GG real data first, labelled source.
+(function(){
+  var lastChamp='';
+  setInterval(function(){
+    var body=$('rune-rec-body'); if(!body) return;
+    var title=document.querySelector('#champ-guide strong');
+    var champName=(document.querySelector('#champ-guide div div')||{}).textContent||'';
+    var key=champName.split(' ')[0];
+    if(!key||key===lastChamp) return; lastChamp=key;
+    fetch('/opgg/champion?champion='+encodeURIComponent(key)+'&lane=bottom')
+      .then(function(r){return r.json();}).then(function(d){
+        if(d&&d.runes&&d.runes.length){
+          body.innerHTML='<p>來源：OP.GG（'+esc(d.patch||'')+'，取得 '+esc((d.fetchedAt||'').slice(0,16).replace('T',' '))+'）</p>'
+            +'<p>'+d.runes.slice().sort(function(x,y){return y.pickRate-x.pickRate;}).slice(0,6)
+              .map(function(r){return esc(r.name)+' '+r.pickRate+'%';}).join('、')+'</p>'
+            +(d.spells&&d.spells.length?'<p>召喚師技能：'+esc(d.spells[0].name||'')+'</p>':'');
+          window.__opggRunes=d;
+        } else {
+          body.innerHTML='<p class="sub">OP.GG 資料讀不到，先用通用預設；不編造數字。</p>';
+        }
+      }).catch(function(){ body.innerHTML='<p class="sub">OP.GG 資料讀不到，先用通用預設。</p>'; });
+    var btn=$('rune-apply');
+    if(btn&&!btn.__wired){ btn.__wired=1;
+      btn.addEventListener('click',function(){
+        var st=$('rune-apply-status'); st.textContent='套用中…';
+        fetch('/apply-loadout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})})
+          .then(function(r){return r.json();}).then(function(o){
+            st.textContent=(o.spellsError||o.runesError)?'部分失敗，請在選角手動確認':'已套用，請在選角畫面確認';
+          }).catch(function(){ st.textContent='套用失敗，請手動設定'; });
+      });
+    }
+  },2000);
 })();
