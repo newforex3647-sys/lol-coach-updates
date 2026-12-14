@@ -336,10 +336,45 @@
     utility:['瑟雷西','露璐','納帝魯斯'] };
   function lanePicks(position){ return LANE_PICKS[position] || LANE_PICKS.bottom; }
   // Heuristic lane inference for enemy picks (role tags), labeled estimate.
-  var ADC_NAMES = ['史毛德','吉茵珂絲','凱莎','伊澤瑞爾','艾希','好運姐','燼','路西恩','崔絲塔娜','汎','克黎思妲','亞菲利歐','賽娜','法洛士','希格斯','寇格魔','圖奇','剎雅','澤麗','達瑞文','尼菈','史麥拉','凱特琳','希維爾','寇奇'];
+  var ADC_NAMES = ['史毛德','吉茵珂絲','凱莎','伊澤瑞爾','艾希','好運姐','燼','路西恩','崔絲塔娜','汎','克黎思妲','亞菲利歐','法洛士','希格斯','寇格魔','圖奇','剎雅','澤麗','達瑞文','尼菈','史麥拉','凱特琳','希維爾','寇奇','尤娜拉'];
+  // Common lane by champion (heuristic, labelled 推測 in UI).
+  // Marksmen default bottom (凱莎 etc.); flex picks may differ in game.
+  var LANE_NAMES = {
+    top:['達瑞斯','菲歐拉','賈克斯','蓋倫','剛普朗克','卡蜜兒','鱷魚','雷尼克頓','鄂爾','茂凱','賽恩','慎','吶兒','克雷德','伊瑞莉雅','阿卡莉','汎','提摩','約瑞科','沃里貝爾','烏爾加特','潘森','奎恩','傑西','藍寶','凱能','妮可','阿克尚','汎','蒙多醫生','辛吉德','弗拉迪米爾','雷茲','凱爾','犽宿','犽凝','賽特'],
+    jungle:['李星','菲艾','卡力斯','史瓦妮','夜曲','卡爾瑟斯','嘉文四世','趙信','悟空','黛安娜','伊芙琳','葛雷夫','赫克林','奈德麗','雷葛爾','札克','阿姆姆','努努和威朗普','弗力貝爾','貝爾薇絲','莉莉亞','凱隱','雷珂煞','史加納','艾克','泰隆','菲德提克','茂凱','拉姆斯','薩科','維爾戈','布萊爾','克黎思妲'],
+    middle:['阿璃','犽宿','奧莉安娜','星朵拉','逆命','阿祈爾','維克特','勒布朗','劫','卡特蓮娜','菲斯','伊瑞莉雅','阿卡莉','賽勒斯','犽凝','薇可絲','奧莉安娜','安妮','麗珊卓','塔莉雅','庫奇','路西恩','崔絲塔娜','汎','凱莎','伊澤瑞爾','希格斯','威寇茲','齊勒斯','梅爾','歐羅拉','漢默丁格'],
+    utility:['瑟雷西','露璐','納帝魯斯','拉克絲','悠咪','索拉卡','珍娜','娜米','布朗姆','雷歐娜','亞歷斯塔','魔甘娜','卡瑪','巴德','派克','銳空','瑟菈紛','米里歐','瑞娜妲','賽娜','艾希','希格斯','翱銳龍獸','塔里克','布里茨','史瓦妮','波比','尼可'] };
   function inferEnemyLane(name, myPosition){
-    if (ADC_NAMES.indexOf(name) >= 0) return 'bottom';
+    if (ADC_NAMES.indexOf(name) >= 0) return 'bottom'; // 射手預設下路
+    var lanes=['top','jungle','middle','utility'];
+    for (var i=0;i<lanes.length;i++)
+      if (LANE_NAMES[lanes[i]].indexOf(name) >= 0) return lanes[i];
     return null;
+  }
+  // Assign each enemy a lane: official position first, then heuristic,
+  // marksmen claim bottom first; leftovers fill empty lanes in order.
+  function assignEnemyLanes(theirTeam){
+    var LANES=['top','jungle','middle','bottom','utility'];
+    var team=(theirTeam||[]).map(function(p){
+      return Object.assign({},p,{inferredPosition:p.position||inferEnemyLane(p.championName)});});
+    var used={}, out=[];
+    // Pass 1: official positions. Pass 2: bottom (ADC). Pass 3: other inferred.
+    [function(p){return !!p.position;},
+     function(p){return p.inferredPosition==='bottom';},
+     function(p){return !!p.inferredPosition;}].forEach(function(match){
+      team.forEach(function(p){
+        if (out.indexOf(p)>=0||!p.championId||!match(p)) return;
+        var lane=p.position||p.inferredPosition;
+        if (lane&&!used[lane]){ used[lane]=1; p.position=lane; out.push(p); }
+      });
+    });
+    team.forEach(function(p){
+      if (out.indexOf(p)>=0) return;
+      var lane=LANES.find(function(l){return !used[l];});
+      if (lane&&p.championId){ used[lane]=1; p.position=lane; }
+      out.push(p);
+    });
+    return out;
   }
   function compScore(team){
     // Simple heuristic: frontline + magic + marksman + engage presence.
@@ -349,7 +384,7 @@
     return score;
   }
   var api = { snapshot:snapshot, commentary:commentary, answerLive:answerLive,
-    inferEnemyLane:inferEnemyLane, compScore:compScore,
+    inferEnemyLane:inferEnemyLane, assignEnemyLanes:assignEnemyLanes, compScore:compScore,
     lanePicks:lanePicks,
     matchupAdvice:matchupAdvice,
     guideFor:guideFor,
