@@ -189,3 +189,15 @@ main{max-width:1100px;margin:0 auto;width:100%}
 #ingame-cards .card{text-align:center}
 #lane-matchups .card{text-align:center}
 #team-cards .card{text-align:center}
+
+/* v45 champ-select counter scoreboard icons */
+.counter-board{display:grid;gap:6px;margin:8px 0}
+.counter-row{display:flex;align-items:center;gap:10px;background:rgba(127,150,180,.12);border-radius:10px;padding:6px 10px}
+.counter-label{flex:0 0 64px;text-align:center;font-weight:800;line-height:1.25}
+.counter-label small{font-weight:600;opacity:.8}
+.counter-label.good{color:#34d399}.counter-label.bad{color:#ff6b6b}
+.counter-icons{display:flex;flex-wrap:wrap;gap:6px}
+.counter-icon{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:9px;border:2px solid transparent;background:rgba(0,0,0,.25);font-size:12px;cursor:help}
+.counter-icon.good{border-color:#34d399}.counter-icon.bad{border-color:#ff6b6b}
+.counter-icon img{width:36px;height:36px;border-radius:7px;display:block}
+.counter-icon:hover{transform:scale(1.12)}
