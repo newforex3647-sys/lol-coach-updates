@@ -126,3 +126,16 @@ nav button{font-size:13px;padding:6px 8px}
 h1{font-size:18px;margin:2px 0 8px}
 /* Mirror right column */
 #ingame-cards > div > .card:last-child{text-align:right}
+/* v33 one-screen polish: normal web font, less scroll */
+body{font-size:13px}
+main{padding:10px 16px;max-width:1320px}
+aside{width:158px;flex-basis:158px;padding:12px 10px;gap:10px}
+nav button{font-size:13px;padding:7px 10px}
+.card{padding:8px 12px;margin-bottom:8px}
+.card h3{font-size:13px}
+.quick{grid-template-columns:repeat(4,1fr);gap:8px}
+.quick button{padding:8px 10px;font-size:14px}
+.status-hero{font-size:17px}
+h1{font-size:19px;margin:2px 0 8px}
+label.toggle{padding:7px 0}
+.grid{gap:8px}

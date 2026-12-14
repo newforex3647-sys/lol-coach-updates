@@ -25,9 +25,14 @@ $('nav').addEventListener('click',function(e){
   Object.keys(titles).forEach(function(k){$('page-'+k).classList.toggle('hidden',k!==b.dataset.page);});
   $('page-title').textContent=titles[b.dataset.page];
 });
+try{ if(localStorage.getItem('theme')==='light') document.body.classList.add('light'); }catch(e){}
+$('theme-btn').textContent=document.body.classList.contains('light')?'深色模式':'淺色模式';
 $('theme-btn').addEventListener('click',function(){
   document.body.classList.toggle('light');
-  this.textContent=document.body.classList.contains('light')?'深色模式':'淺色模式';
+  var on=document.body.classList.contains('light');
+  this.textContent=on?'深色模式':'淺色模式';
+  try{localStorage.setItem('theme',on?'light':'dark');}catch(e){}
+  var c=document.getElementById('set-light'); if(c)c.checked=on;
 });
 function statCard(t,v,sub){return '<div class="card"><h3>'+t+'</h3><div class="big">'+v+'</div><div class="sub">'+sub+'</div></div>';}
 // Home
@@ -68,7 +73,11 @@ if(window.LolDataDragon){
   window.LolDataDragon.loadChampions().then(function(result){
     var badge=$('conn-badge'); if(badge) badge.textContent='英雄資料：Data Dragon '+result.version+'（戰績仍為示範）';
     function render(q){
+      var keep=['opgg-panel','tier-panel','detail-panel'].map(function(id){
+        return document.getElementById(id); }).filter(Boolean);
       $('page-champions').innerHTML=officialChampionsHtml(result,q);
+      keep.reverse().forEach(function(el){
+        $('page-champions').insertBefore(el,$('page-champions').firstChild); });
       var input=$('champ-search');
       if(input){ input.addEventListener('input',function(){ var v=input.value,pos=input.selectionStart; render(v); var n=$('champ-search'); if(n){n.focus(); try{n.setSelectionRange(pos,pos);}catch(e){}} }); }
     }
@@ -146,8 +155,7 @@ $('cap-stop').addEventListener('click',function(){
 });
 // Settings
 $('page-settings').innerHTML='<div class="card"><h3>模組與安全控制</h3>'
- +[['AI 教練（本地規則）',true],['外部 AI（Gemini，未啟用於本原型）',false],['螢幕理解（需每次授權）',false],['語音輸入',true],['匿名使用統計（預設關閉）',false]]
- .map(function(x){return '<label class="toggle"><span>'+x[0]+'</span><input type="checkbox" '+(x[1]?'checked':'')+'></label>';}).join('')
+ +'<p class="sub">本地規則教練：啟用中（離線）｜外部 AI：未啟用｜螢幕理解：僅賽後/訓練、需每次授權｜匿名統計：不蒐集。以上為狀態說明，不放無作用開關；語音與風險開關在下方各面板。</p>'
  +'<p class="sub">資料預設本地儲存；不要求 Riot 密碼；API Key 不寫入程式碼。公開發布前須完成 Riot 產品註冊審核並使用 production key。</p></div>';
 
 
@@ -171,11 +179,13 @@ $('page-settings').innerHTML='<div class="card"><h3>模組與安全控制</h3>'
 // Champion detail from snapshot: click a champion card title area via search select.
 (function(){
   var el=$('page-champions'); if(!el||!SNAP) return;
-  var bar=document.createElement('div'); bar.className='card'; bar.style.marginBottom='14px';
+  var bar=document.createElement('div'); bar.className='card'; bar.id='detail-panel'; bar.style.marginBottom='14px';
   bar.innerHTML='<h3>英雄技能詳情（Data Dragon '+esc(SNAP.version)+'）</h3><div class="row"><select id="detail-sel" style="flex:1">'
     +SNAP.champions.map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.name)+' · '+esc(c.title)+'</option>';}).join('')
     +'</select></div><div id="detail-out" style="margin-top:10px"></div>';
-  el.insertBefore(bar, el.firstChild);
+  function ensureBar(){ if(!document.getElementById('detail-panel'))
+    el.insertBefore(bar, el.firstChild); }
+  ensureBar(); setInterval(ensureBar,2000);
   function render(){
     var c=SNAP.champions.find(function(x){return x.id===$('detail-sel').value;}); if(!c)return;
     $('detail-out').innerHTML='<p><img src="'+esc(c.icon)+'" width="40" height="40" style="border-radius:8px;vertical-align:-12px"> <strong>'+esc(c.name)+'</strong> '+esc(c.title)+' · '+esc(c.tags.join(' / '))+'</p>'
@@ -274,23 +284,36 @@ window.__voiceCfg=function(){
   try{ return JSON.parse(localStorage.getItem('voiceCfg')||'{}'); }catch(e){ return {}; }
 };
 window.__speakCfg=function(u){
-  var c=window.__voiceCfg();
-  u.lang='zh-TW'; u.volume=(c.volume!=null?c.volume:1);
-  u.pitch=(c.pitch!=null?c.pitch:1.1); u.rate=(c.rate!=null?c.rate:1.02);
+  var c=window.LolVoice?window.LolVoice.effectiveCfg(window.__voiceCfg())
+    :window.__voiceCfg();
+  u.lang='zh-TW';
+  u.volume=(c.volume!=null?c.volume:1);
+  u.pitch=(c.pitch!=null?c.pitch:1.1);
+  u.rate=(c.rate!=null?c.rate:1.02);
   try{
     var vs=speechSynthesis.getVoices();
-    var v=vs.find(function(x){return x.name===c.voice;})
-      ||vs.find(function(x){return /zh[-_]TW/i.test(x.lang);});
-    if(v) u.voice=v;
+    var v=window.LolVoice?window.LolVoice.pickVoice(vs,c)
+      :(vs.find(function(x){return x.name===c.voice;})
+        ||vs.find(function(x){return /zh[-_]TW/i.test(x.lang);}));
+    if(v){ u.voice=v; u.lang=v.lang||'zh-TW'; }
   }catch(e){}
   return u;
 };
-  function speak(text){
-    var out=window.__formatBroadcast(text);
+window.__speakBroadcast=function(text,force){
+  var out=force?String(text||''):window.__formatBroadcast(text);
+  if(out===null||!out) return false;
+  if(force&&window.__voiceState.brief&&window.LolCompanion
+     &&window.LolCompanion.shorten) out=window.LolCompanion.shorten(out);
+  if(window.LolVoice&&window.LolVoice.styleBroadcast){
+    out=window.LolVoice.styleBroadcast(out,window.__voiceCfg().persona,
+      window.__voiceState,force);
     if(out===null) return false;
-    try{ var u=window.__speakCfg(new SpeechSynthesisUtterance(out)); speechSynthesis.speak(u); }catch(e){}
-    return out;
   }
+  try{ speechSynthesis.speak(window.__speakCfg(
+    new SpeechSynthesisUtterance(out))); }catch(e){}
+  return out;
+};
+  function speak(text){ return window.__speakBroadcast(text); }
   function syncAccept(){
     var d=$('accept-delay')?$('accept-delay').value:0;
     try{ localStorage.setItem('acceptDelay', d); }catch(e){}
@@ -353,10 +376,8 @@ window.__speakCfg=function(u){
   });
   var timer=null, prev=null, lastSpoke=0, lastLineKey='', lastLineAt=0;
   function speak(text,force){
-    var out=force?text:window.__formatBroadcast(text);
-    if(out===null) return;
-    if(window.__voiceState.brief&&window.LolCompanion.shorten) out=window.LolCompanion.shorten(out);
-    try{ var u=window.__speakCfg(new SpeechSynthesisUtterance(out)); speechSynthesis.speak(u); }catch(e){}
+    var out=window.__speakBroadcast(text,force);
+    if(out===false) return;
     $('companion-status').textContent='教練：'+out;
   }
   $('tg-companion').addEventListener('change',function(){
@@ -512,32 +533,6 @@ window.__speakCfg=function(u){
 })();
 
 
-// In-game both-teams panel on home (official Live Client data).
-(function(){
-  var home=$('page-home'); if(!home||!window.LolCompanion) return;
-  var panel=document.createElement('div');
-  panel.className='card'; panel.style.marginBottom='14px'; panel.style.display='none';
-  panel.innerHTML='<h3>遊戲中 · 兩隊資訊</h3><div id="home-teams"></div>';
-  home.insertBefore(panel, home.firstChild.nextSibling);
-  function table(title, rows){
-    return '<h3 style="margin-top:10px">'+title+'</h3><table><tr><th>玩家</th><th>英雄</th><th>等級</th><th>K/D/A</th><th>補兵</th><th>狀態</th></tr>'
-     +rows.map(function(p){return '<tr><td>'+esc(p.name)+'</td><td>'+esc(p.champion)+'</td><td>'+p.level+'</td><td>'+p.k+'/'+p.d+'/'+p.a+'</td><td>'+p.cs+'</td><td>'+(p.dead?'陣亡（'+p.respawn+'秒）':'存活')+'</td></tr>';}).join('')
-     +'</table>';
-  }
-  function refresh(){
-    window.LolLcu.get('/live').then(function(live){
-      var t=window.LolCompanion.teamsFromLive(live);
-      if(!t.order.length&&!t.chaos.length){ panel.style.display='none'; return; }
-      panel.style.display='block';
-      var mins=live.gameData?Math.floor(live.gameData.gameTime/60):0;
-      $('home-teams').innerHTML='<p class="sub">遊戲時間約 '+mins+' 分鐘 · 資料來源：官方 Live Client</p>'
-        +table('藍隊',t.order)+table('紅隊',t.chaos);
-    }).catch(function(){ panel.style.display='none'; });
-  }
-  refresh(); setInterval(refresh, 5000);
-})();
-
-
 // Team cards in champ select (Akari-style info, original layout):
 // ID, rank, recent matches, met-before tracking (local only).
 (function(){
@@ -578,6 +573,19 @@ window.__speakCfg=function(u){
      +'<div class="sub">英雄：'+esc(p.championName)
      +(me?' · 等級 '+me.summonerLevel:'')
      +(rank?' · '+esc(rank.tier+' '+rank.division)+' '+rank.lp+'LP':'')+'</div>'
+     +(window.LolStats?'<div class="sub">'+(function(){
+         var mk=null; try{ mk=JSON.parse(localStorage.getItem('playerMarks')||'[]')
+           .find(function(m){return m.name===p.name;})||null; }catch(e){}
+         var met=false; try{ met=!!JSON.parse(localStorage.getItem('metPlayers')||'{}')[p.name]; }catch(e){}
+         var sum=window.LolStats.playerCardSummary({name:p.name,matches:matches,
+           rank:rank?rank.tier+' '+rank.division+' '+rank.lp+'LP':null,mark:mk,metBefore:met});
+         var parts=[];
+         if(sum.streak) parts.push(sum.streak);
+         if(sum.topChampions.length) parts.push('常用 '+sum.topChampions.map(function(c){return c.key+' '+c.games+'場';}).join('、'));
+         if(sum.rolePreference) parts.push('常打 '+sum.rolePreference.role+'（推估）');
+         if(mk) parts.push('標記：'+mk.tag+(mk.note?' '+mk.note:''));
+         if(met) parts.push('曾經同隊');
+         return parts.join('・'); })()+'</div>':'')
      +(matches.length?'<div class="sub">近 '+matches.length+' 場勝率 '+Math.round(wins/matches.length*100)+'%</div>'
        +matches.slice(0,4).map(function(m){
          return '<div class="sub '+(m.result==='W'?'win':'lose')+'">'+(m.result==='W'?'勝':'敗')+' '+esc(m.championName)+' '+m.k+'/'+m.d+'/'+m.a+'</div>';}).join(''):'')
@@ -629,40 +637,83 @@ window.__speakCfg=function(u){
 })();
 
 
-// Voice settings: volume, pitch, voice choice.
+// Voice settings (v29 voices + v30 personalities): every Chinese
+// system voice, female labelled, persona select with preview;
+// volume/pitch/rate sliders, preview; saved choice drives __speakCfg,
+// which every broadcast path uses.
 (function(){
   var home=$('page-home'); if(!home) return;
   var panel=document.createElement('div');
   panel.className='card'; panel.style.marginBottom='14px';
   panel.innerHTML='<h3>語音設定</h3>'
-   +'<label class="toggle"><span>音量</span><input type="range" id="v-vol" min="0.3" max="1" step="0.05"></label>'
-   +'<label class="toggle"><span>音調（高一點比較不僵硬）</span><input type="range" id="v-pitch" min="0.8" max="1.5" step="0.05"></label>'
-   +'<label class="toggle"><span>聲音</span><select id="v-voice"></select></label>'
-   +'<button id="v-test">試聽</button>';
+   +'<label class="toggle"><span>聲音（系統所有中文聲音）</span><select id="v-voice"></select></label>'
+   +'<p class="sub" id="v-count"></p>'
+   +'<label class="toggle"><span>播報個性</span><select id="v-persona"></select></label>'
+   +'<p class="sub" id="v-persona-desc"></p>'
+   +'<label class="toggle"><span>音量 <b id="v-vol-val"></b></span><input type="range" id="v-vol" min="0" max="1" step="0.05"></label>'
+   +'<label class="toggle"><span>音調（高一點比較不僵硬） <b id="v-pitch-val"></b></span><input type="range" id="v-pitch" min="0.5" max="2" step="0.05"></label>'
+   +'<label class="toggle"><span>語速 <b id="v-rate-val"></b></span><input type="range" id="v-rate" min="0.5" max="1.8" step="0.02"></label>'
+   +'<button id="v-test">試聽（目前聲音＋個性）</button>'
+   +'<p class="sub">個性只改播報措辭與音調語速，不冒充真人或英雄聲音；你說「安靜」或「講重點」時指令優先，個性不會讓它多講。聲音數量依 Windows／瀏覽器已安裝的語音而定；想要更多女聲，可在 Windows 設定＞時間與語言＞語音 新增中文語音包後回來選。</p>';
   home.appendChild(panel);
-  var cfg=window.__voiceCfg();
+  var cfg=window.LolVoice?window.LolVoice.normalizeCfg(window.__voiceCfg())
+    :window.__voiceCfg();
   $('v-vol').value=cfg.volume!=null?cfg.volume:1;
   $('v-pitch').value=cfg.pitch!=null?cfg.pitch:1.1;
+  $('v-rate').value=cfg.rate!=null?cfg.rate:1.02;
+  var personas=window.LolVoice?window.LolVoice.PERSONALITIES:[];
+  $('v-persona').innerHTML=personas.map(function(p){
+    return '<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>';}).join('');
+  $('v-persona').value=cfg.persona||'calm';
+  function showPersona(){
+    var p=window.LolVoice?window.LolVoice.personalityOf($('v-persona').value):null;
+    $('v-persona-desc').textContent=p?p.desc:'';
+  }
   function fillVoices(){
     var vs=[]; try{ vs=speechSynthesis.getVoices(); }catch(e){}
-    var zh=vs.filter(function(v){return /^zh/i.test(v.lang);});
-    var list=zh.length?zh:vs;
-    $('v-voice').innerHTML=list.map(function(v){
-      return '<option value="'+esc(v.name)+'">'+esc(v.name)+'（'+esc(v.lang)+'）</option>';}).join('');
-    if(cfg.voice) $('v-voice').value=cfg.voice;
+    var list=window.LolVoice?window.LolVoice.chineseVoices(vs)
+      :vs.filter(function(v){return /^zh/i.test(v.lang);});
+    var sel=$('v-voice');
+    if(!list.length){
+      sel.innerHTML='<option value="">（系統尚無中文聲音）</option>';
+      $('v-count').textContent='目前讀不到中文聲音，請確認 Windows 已安裝中文語音包。';
+      return;
+    }
+    var females=list.filter(function(v){
+      return window.LolVoice&&window.LolVoice.genderOf(v)==='female';}).length;
+    $('v-count').textContent='共 '+list.length+' 個中文聲音，其中女聲 '+females+' 個。';
+    sel.innerHTML=list.map(function(v){
+      var text=window.LolVoice?window.LolVoice.label(v)
+        :v.name+'（'+v.lang+'）';
+      return '<option value="'+esc(v.name)+'">'+esc(text)+'</option>';}).join('');
+    var saved=window.__voiceCfg().voice;
+    if(saved&&list.some(function(v){return v.name===saved;})) sel.value=saved;
   }
   fillVoices();
-  try{ speechSynthesis.onvoiceschanged=fillVoices; }catch(e){}
+  try{ speechSynthesis.addEventListener('voiceschanged',fillVoices); }catch(e){}
+  function showVals(){
+    $('v-vol-val').textContent=Math.round(Number($('v-vol').value)*100)+'%';
+    $('v-pitch-val').textContent=Number($('v-pitch').value).toFixed(2);
+    $('v-rate-val').textContent=Number($('v-rate').value).toFixed(2)+'x';
+  }
   function save(){
     var c={volume:Number($('v-vol').value),pitch:Number($('v-pitch').value),
-      voice:$('v-voice').value,rate:1.02};
+      rate:Number($('v-rate').value),voice:$('v-voice').value,
+      persona:$('v-persona').value};
+    if(window.LolVoice) c=window.LolVoice.normalizeCfg(c);
     try{ localStorage.setItem('voiceCfg',JSON.stringify(c)); }catch(e){}
+    showVals(); showPersona();
   }
-  ['v-vol','v-pitch','v-voice'].forEach(function(id){
+  ['v-vol','v-pitch','v-rate','v-voice','v-persona'].forEach(function(id){
+    $(id).addEventListener('input',save);
     $(id).addEventListener('change',save); });
+  showVals(); showPersona();
   $('v-test').addEventListener('click',function(){ save();
-    try{ speechSynthesis.speak(window.__speakCfg(
-      new SpeechSynthesisUtterance('小龍將在六十秒後刷新，準備視野。'))); }catch(e){} });
+    var line=window.LolVoice?window.LolVoice.previewText($('v-persona').value)
+      :'小龍將在六十秒後刷新，準備視野。';
+    try{ speechSynthesis.cancel();
+      speechSynthesis.speak(window.__speakCfg(
+        new SpeechSynthesisUtterance(line))); }catch(e){} });
 })();
 // Summoner spell tracker: tap or say it, coach reminds when back.
 (function(){
@@ -697,11 +748,9 @@ window.__speakCfg=function(u){
     var now=Date.now();
     window.__spells.forEach(function(s){
       if(!s.warned&&s.readyAt-now<=30000&&s.readyAt>now){ s.warned=true;
-        try{ speechSynthesis.speak(window.__speakCfg(new SpeechSynthesisUtterance(
-          '敵方'+s.lane+'的'+s.spell+'三十秒後就好。'))); }catch(e){} }
+        window.__speakBroadcast('敵方'+s.lane+'的'+s.spell+'三十秒後就好。'); }
       if(!s.done&&s.readyAt<=now){ s.done=true;
-        try{ speechSynthesis.speak(window.__speakCfg(new SpeechSynthesisUtterance(
-          '敵方'+s.lane+'的'+s.spell+'已經好了。'))); }catch(e){} }
+        window.__speakBroadcast('敵方'+s.lane+'的'+s.spell+'已經好了。'); }
     });
     render();
   },1000);
@@ -743,7 +792,7 @@ window.__speakCfg=function(u){
     ws.forEach(function(w){
       var key=w.indexOf('90 秒')>=0?'unknown':'travel';
       if(!warned[key]){ warned[key]=1;
-        try{ speechSynthesis.speak(window.__speakCfg(new SpeechSynthesisUtterance(w))); }catch(e){}
+        window.__speakBroadcast(w);
         $('jg-status').textContent=w;
       }
     });
@@ -771,13 +820,11 @@ window.__speakCfg=function(u){
     clearInterval(timer);
     if(this.checked){
       timer=setInterval(function(){
-        if(window.__companionMuted) return;
         window.LolLcu.get('/live').then(function(live){
           if(!live||!live.gameData) return;
           var mins=live.gameData.gameTime/60;
           if(mins<1||mins>20) return; // laning phase only
-          try{ speechSynthesis.speak(window.__speakCfg(
-            new SpeechSynthesisUtterance(phrases[i++%phrases.length]))); }catch(e){}
+          window.__speakBroadcast(phrases[i++%phrases.length]);
         }).catch(function(){});
       }, Number($('minimap-sec').value)*1000);
     }
@@ -793,7 +840,7 @@ window.__speakCfg=function(u){
    +'font-weight:800;font-size:18px;padding:14px;background:var(--card);'
    +'border:1px solid var(--border);border-radius:14px}details.tool .card{margin-top:8px}';
   document.head.appendChild(style);
-  var keepTitles=['遊戲中 · 兩隊資訊','選角即時狀況','隊友資訊'];
+  var keepTitles=['對戰玩家資訊','選角即時狀況','隊友資訊','各路線對位勝率估算'];
   Array.prototype.slice.call(home.children).forEach(function(el){
     var h=el.querySelector&&el.querySelector('h3');
     if(!h) return;
@@ -929,11 +976,10 @@ window.__speakCfg=function(u){
       var enemies=myTeamIsOrder?t.chaos:t.order;
       enemies.forEach(function(p){
         var was=window.__deadState[p.name];
-        if(was&&!p.dead&&!(window.__voiceState&&window.__voiceState.muted)
+        if(was&&!p.dead
            &&document.getElementById('tg-companion')
            &&document.getElementById('tg-companion').checked){
-          try{ speechSynthesis.speak(window.__speakCfg(new SpeechSynthesisUtterance(
-            '敵方'+p.champion+'已復活。'))); }catch(e){}
+          window.__speakBroadcast('敵方'+p.champion+'已復活。');
         }
         window.__deadState[p.name]=p.dead;
       });
@@ -1005,7 +1051,13 @@ window.__speakCfg=function(u){
     if(!h) return;
     var t=h.textContent.trim();
     if(autoTitles.indexOf(t)>=0) auto.appendChild(el);
-    else if(setTitles.indexOf(t)>=0) settings.appendChild(el);
+    else if(setTitles.indexOf(t)>=0){
+      // Settings panels show directly: unwrap the collapsed <details>
+      // so no stale collapsed title sits above the visible panel.
+      var card=el.querySelector&&el.querySelector('.card');
+      settings.appendChild(card||el);
+      if(card&&el.parentNode) el.parentNode.removeChild(el);
+    }
   });
   // Big switches stay on home (game dynamics + status), tools moved out.
   if(!auto.children.length) auto.innerHTML='<div class="card">自動化工具載入中…</div>';
@@ -1078,27 +1130,19 @@ window.__speakCfg=function(u){
      +'<input type="checkbox" id="'+id+'"></label>';
   }
   panel.innerHTML='<h3>自動化設定</h3>'
-   +row('auto-honor','自動點讚','遊戲結束時自動點讚（需結算畫面支援，實驗功能）')
-   +row('auto-lobby','返回房間','對局結束後自動返回房間（實驗功能）')
-   +row('auto-queue','自動匹配','在房間時自動開始匹配（實驗功能，預設關閉）')
    +row('auto-runes','鎖定後自動套符文技能','選角鎖定英雄時自動套用推薦符文與召喚師技能')
    +row('auto-voice','遊戲中自動語音提醒','小龍/巴龍/預示者 60 秒與 30 秒前播報')
    +row('auto-companion','陪玩教練自動講評','遊戲中即時講評與陪玩互動')
-   +'<p class="sub">實驗功能尚未實機驗證，開啟後若無反應屬正常，請回報我。</p>';
+   +'<p class="sub">自動返回房間、自動按讚、重新配對提醒在下方「自動化後端」面板，不重複放開關。</p>';
   auto.insertBefore(panel, auto.firstChild);
-  var map={'auto-accept2':'tg-accept'};
+  // Wire to the real toggles (live page) and keep both sides in sync.
+  var map={'auto-runes':'tg-loadout','auto-voice':'tg-voice','auto-companion':'tg-companion'};
   Object.keys(map).forEach(function(id){
-    var el=$(id); if(!el) return;
+    var el=$(id), t=$(map[id]); if(!el||!t) return;
+    el.checked=t.checked;
     el.addEventListener('change',function(){
-      var t=$(map[id]); if(t){ t.checked=el.checked; t.dispatchEvent(new Event('change')); }
-    });
-  });
-  ['auto-honor','auto-lobby','auto-queue'].forEach(function(id){
-    var el=$(id); if(!el) return;
-    try{ el.checked=localStorage.getItem(id)==='1'; }catch(e){}
-    el.addEventListener('change',function(){
-      try{ localStorage.setItem(id, el.checked?'1':'0'); }catch(e){}
-    });
+      t.checked=el.checked; t.dispatchEvent(new Event('change')); });
+    t.addEventListener('change',function(){ el.checked=t.checked; });
   });
 })();
 
@@ -1107,26 +1151,11 @@ if(window.LolClient){window.LolClient.liveClient().probe().then(function(r){
   var el=$('conn-state');if(el)el.textContent=window.LolClient.STATE_LABELS[r.state]+(r.reason?'（'+r.reason+'）':'');
 });}
 })();
+// Helpers for panels appended after the main IIFE (its $/esc are scoped inside).
+var $=function(id){return document.getElementById(id);};
+function esc(s){return String(s).replace(/[&<>\"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var D=window.LolData,C=window.LolCoach;
 
-// Home: always-visible record + recent matches.
-(function(){
-  var home=$('page-home'); if(!home) return;
-  var panel=document.createElement('div');
-  panel.className='card'; panel.innerHTML='<h3>我的戰績與對戰紀錄</h3><div id="home-record">讀取中…</div>';
-  home.appendChild(panel);
-  function load(){
-    window.LolLcu.get('/player').then(function(d){
-      if(!d||d.error){ $('home-record').textContent='連上 LOL 後自動顯示。'; return; }
-      var rank=(d.ranked&&d.ranked.tier)?d.ranked.tier+' '+d.ranked.division+' · '+d.ranked.lp+' LP':'未定級';
-      var wr=d.recent?('近 '+d.recent.games+' 場勝率 '+d.recent.winRate+'%'):'';
-      var rows=(d.matches||[]).slice(0,10).map(function(m){
-        return '<p>'+(m.win?'🟢 勝':'🔴 敗')+' '+esc(m.championName||'')+' '+m.kills+'/'+m.deaths+'/'+m.assists+'</p>';
-      }).join('');
-      $('home-record').innerHTML='<p><strong>'+esc(d.summonerName||'')+'</strong> · '+rank+' · '+wr+'</p>'+rows;
-    }).catch(function(){});
-  }
-  load(); setInterval(load,60000);
-})();
 
 // Layout priority: player info + comp first, switches secondary, sidebar collapsed.
 (function(){
@@ -1134,11 +1163,10 @@ if(window.LolClient){window.LolClient.liveClient().probe().then(function(r){
   setTimeout(function(){
     var cards=Array.prototype.slice.call(home.children);
     function find(txt){ return cards.find(function(c){return c.textContent.indexOf(txt)>=0;}); }
-    var record=find('我的戰績與對戰紀錄');
     var ingame=find('對戰玩家資訊');
     var cs=find('選角即時狀況');
     var hero=cards[0];
-    [cs,ingame,record].forEach(function(c){ if(c) home.insertBefore(c, hero.nextSibling); });
+    [cs,ingame].forEach(function(c){ if(c) home.insertBefore(c, hero.nextSibling); });
   },800);
   var nav=document.querySelector('nav');
   if(nav){
@@ -1176,7 +1204,9 @@ if(window.LolClient){window.LolClient.liveClient().probe().then(function(r){
           || s.theirTeam.find(function(x){return x.championId&&window.LolCompanion.inferEnemyLane(x.championName)===p[0];});
         if(!mine||!mine.championId||!theirs||!theirs.championId)
           return '<p>'+p[1]+'：等待雙方選角</p>';
-        var win=50; // heuristic placeholder refined by range when data present
+        var byName={}; if(window.LolSnapshot) window.LolSnapshot.champions.forEach(function(c){byName[c.name]=c;});
+        var mc=byName[mine.championName], tc=byName[theirs.championName];
+        var win=(mc&&tc)?Math.max(35,Math.min(65,Math.round(50+((mc.stats.attackrange||0)-(tc.stats.attackrange||0))/25))):50;
         return '<div style="display:grid;grid-template-columns:1fr 90px 1fr;align-items:center;gap:10px;margin:8px 0">'
           +'<div style="text-align:right;color:#4da3ff;font-weight:700">'+esc(mine.championName)+' '+win+'%</div>'
           +'<div style="text-align:center;font-weight:800">'+p[1]+'<br><span style="color:#fbbf24">'+win+'% : '+(100-win)+'%</span></div>'
@@ -1214,34 +1244,15 @@ if(window.LolClient){window.LolClient.liveClient().probe().then(function(r){
     var quick=home.querySelector('.quick');
     if(quick) home.appendChild(quick);
   }
-  setTimeout(reorder,1000); setInterval(reorder,5000);
+  setTimeout(reorder,1000);
 })();
 
-(function(){ var b=document.getElementById('conn-badge'); if(b) b.textContent+=' · UI 2026-12-14-5'; })();
 
-// Simplify nav per feedback; expand settings.
-(function(){
-  var nav=document.querySelector('nav'); if(!nav) return;
-  Array.prototype.slice.call(nav.querySelectorAll('button')).forEach(function(b){
-    if(['陣容分析','問教練','賽後復盤','我的戰績'].indexOf(b.textContent.trim())>=0) b.style.display='none';
-  });
-  var settings=$('page-settings');
-  if(settings && !document.getElementById('settings-extra')){
-    var panel=document.createElement('div'); panel.className='card'; panel.id='settings-extra';
-    panel.innerHTML='<h3>設定</h3>'
-      +'<label class="toggle"><span>語音音量</span><input type="range" min="0" max="100" value="100"></label>'
-      +'<label class="toggle"><span>語音音調</span><input type="range" min="50" max="150" value="110"></label>'
-      +'<label class="toggle"><span>看小地圖提醒間隔（秒）</span><select><option>15</option><option selected>20</option><option>30</option><option>45</option></select></label>'
-      +'<label class="toggle"><span>自動接受延遲（秒）</span><select><option>0</option><option>3</option><option>5</option><option selected>10</option></select></label>'
-      +'<p class="sub">英雄推薦與出裝參考 OP.GG 公開頁面，資訊來自 OP.GG（外部連結查看）。</p>';
-    settings.appendChild(panel);
-  }
-})();
-
+// Nav note: bp/coach/review/matches reachable via 更多工具.
 // Champion tier list by lane (editorial, OP.GG-style presentation).
 (function(){
   var page=$('page-champions'); if(!page) return;
-  var panel=document.createElement('div'); panel.className='card';
+  var panel=document.createElement('div'); panel.className='card'; panel.id='tier-panel';
   var TIERS={top:[['OP','達瑞斯'],['T1','菲歐拉'],['T2','賈克斯']],
     jungle:[['OP','李星'],['T1','菲艾'],['T2','卡力斯']],
     middle:[['OP','阿璃'],['T1','犽宿'],['T2','奧莉安娜']],
@@ -1260,39 +1271,16 @@ if(window.LolClient){window.LolClient.liveClient().probe().then(function(r){
     });
   }
   render('bottom');
-  setTimeout(function(){ page.insertBefore(panel, page.firstChild); },1200);
+  function ensureTier(){ if(!document.getElementById('tier-panel'))
+    page.insertBefore(panel, page.firstChild); }
+  ensureTier(); setInterval(ensureTier,2000);
 })();
 
-// Patch notes panel replaces item list emphasis.
+// Persistent patch panel (version stamp lives in index.html only;
+// champion tier list is the switchable panel above — no duplicates).
 (function(){
-  var page=$('page-items'); if(!page) return;
-  setTimeout(function(){
-    var panel=document.createElement('div'); panel.className='card';
-    panel.innerHTML='<h3>本版本 26.24 改動重點</h3>'
-      +'<p><strong style="color:#34d399">增強：</strong>阿克尚、艾翁、凱能、妮可、夜曲、藍寶、雷茲、汎、希格斯</p>'
-      +'<p><strong style="color:#f87171">削弱：</strong>貝爾薇絲、達瑞斯、艾克、凱莎、雷歐娜、悟空、剎雅</p>'
-      +'<p><strong>裝備：</strong>冰脈護手技能加速 15 → 20</p>'
-      +'<p class="sub">來源：Riot 官方 Patch 26.24 Notes</p>';
-    page.insertBefore(panel, page.firstChild);
-  },1200);
-})();
-
-// Version stamp + persistent panels.
-(function(){
-  var stamp=document.createElement('div');
-  stamp.textContent='版本 UI 2026-12-14-17';
-  stamp.style.cssText='position:fixed;right:10px;bottom:10px;background:#fbbf24;color:#111;padding:4px 10px;border-radius:999px;font-weight:800;z-index:9999';
-  document.body.appendChild(stamp);
   function ensure(){
-    var cp=$('page-champions');
-    if(cp && !document.getElementById('tier-panel')){
-      var p=document.createElement('div'); p.className='card'; p.id='tier-panel';
-      p.innerHTML='<h3>版本強勢英雄（參考 OP.GG，資訊來自 OP.GG 公開頁面）</h3>'
-        +'<p><button class="btn">上路</button> <button class="btn">打野</button> <button class="btn">中路</button> <button class="btn primary">下路</button> <button class="btn">輔助</button></p>'
-        +'<p><strong style="color:#fbbf24">OP</strong> 吉茵珂絲　<strong>T1</strong> 凱莎　<strong>T2</strong> 伊澤瑞爾</p>';
-      cp.insertBefore(p, cp.firstChild);
-    }
-    var ip=$('page-items');
+    var ip=$('page-database');
     if(ip && !document.getElementById('patch-panel')){
       var q=document.createElement('div'); q.className='card'; q.id='patch-panel';
       q.innerHTML='<h3>本版本 26.24 改動重點</h3><p>增強：阿克尚、艾翁、凱能、妮可、夜曲、藍寶、雷茲、汎、希格斯</p><p>削弱：貝爾薇絲、達瑞斯、艾克、凱莎、雷歐娜、悟空、剎雅</p><p>冰脈護手技能加速 15 → 20（來源 Riot 官方）</p>';
@@ -1300,4 +1288,644 @@ if(window.LolClient){window.LolClient.liveClient().probe().then(function(r){
     }
   }
   ensure(); setInterval(ensure,1500);
+})();
+
+// Settings center: only controls with real wiring (theme + emergency stop).
+(function(){
+  function ensure(){
+    var page=$('page-settings'); if(!page||document.getElementById('settings-center')) return;
+    var p=document.createElement('div'); p.className='card'; p.id='settings-center';
+    p.innerHTML='<h3>設定中心</h3>'
+      +'<label class="toggle"><span>淺色模式</span><input type="checkbox" id="set-light"></label>'
+      +'<p><button class="btn" id="set-emergency">緊急停止全部自動化</button> '
+      +'<span class="sub" id="set-emergency-msg"></span></p>'
+      +'<p class="sub">自動連接/重連由核心自動執行，不需開關；開機啟動與系統匣屬桌面版功能，尚未建置，不放假開關。</p>';
+    page.appendChild(p);
+    var light=$('set-light');
+    light.checked=document.body.classList.contains('light');
+    light.addEventListener('change',function(){
+      document.body.classList.toggle('light',light.checked);
+      var tb=$('theme-btn'); if(tb) tb.textContent=light.checked?'深色模式':'淺色模式';
+      try{localStorage.setItem('theme',light.checked?'light':'dark');}catch(e){}
+    });
+    $('set-emergency').addEventListener('click',function(){
+      fetch('/automation/emergency-stop',{method:'POST'}).then(function(){
+        $('set-emergency-msg').textContent='已送出緊急停止';
+      }).catch(function(){ $('set-emergency-msg').textContent='核心未連接'; });
+    });
+  }
+  ensure(); setInterval(ensure,2000);
+})();
+
+
+// Advanced features & risk management (default off, confirm on first enable).
+(function(){
+  var WARN='此功能涉及第三方遊戲客戶端介接，可能因Riot Games政策、遊戲版本或介面變更而失效，亦可能存在帳號使用風險。\n\n本軟體並非Riot Games官方產品，無法保證帳號不受處分。\n\n請確認功能用途及相關政策後再決定是否啟用。';
+  var FEATURES=[
+    {id:'ddragon',name:'英雄/裝備資料',use:'查英雄、裝備、符文',src:'Riot Data Dragon 官方',policy:'A 已確認允許',risk:'green',label:'綠色',status:'可用'},
+    {id:'player-cards',name:'玩家資訊卡片',use:'牌位、近場勝率、連勝連敗、曾經同隊',src:'本機客戶端公開欄位',policy:'C 政策未完全確認',risk:'yellow',label:'黃色',status:'可用（匿名時只顯示匿名玩家，公開後自動更新）'},
+    {id:'auto-accept',name:'自動接受對局',use:'排到後延遲自動同意',src:'本機客戶端介接',policy:'C 政策未完全確認',risk:'yellow',label:'黃色',status:'可用，預設關閉'},
+    {id:'auto-loadout',name:'鎖定後套符文技能',use:'鎖定英雄後套用通用預設',src:'本機客戶端介接',policy:'C 政策未完全確認',risk:'orange',label:'橘色',status:'需使用者確認後啟用'},
+    {id:'auto-select',name:'自動選/Ban 英雄',use:'依偏好自動預選/禁用',src:'本機客戶端介接',policy:'C 需額外審核確認',risk:'orange',label:'橘色',status:'僅偏好建議，不自動執行'},
+    {id:'deanonymize',name:'選角去匿名化（SGP）',use:'揭露官方匿名玩家身分',src:'未公開後端',policy:'D 不符合政策',risk:'red',label:'紅色',status:'禁止啟用，不實作'},
+    {id:'opgg-data',name:'OP.GG 數據整合',use:'低頻抓取公開英雄統計（Tier/勝率/選用/Ban）',src:'OP.GG 公開頁面',policy:'官方說明原則不禁止爬取，須標來源、不得過量請求',risk:'yellow',label:'黃色',status:'可用（快取6小時、間隔2秒、失敗降級連結）'}
+  ];
+  var COLORS={green:'#34d399',yellow:'#fbbf24',orange:'#fb923c',red:'#f87171'};
+  function log(msg){ try{ var l=JSON.parse(localStorage.getItem('riskLog')||'[]'); l.push(new Date().toISOString()+' '+msg); localStorage.setItem('riskLog',JSON.stringify(l.slice(-50))); }catch(e){} }
+  function ensure(){
+    var page=$('page-settings'); if(!page||document.getElementById('risk-panel')) return;
+    var p=document.createElement('div'); p.className='card'; p.id='risk-panel';
+    p.innerHTML='<h3>進階功能與風險管理</h3>'
+      +'<p class="sub">綠色已確認允許／黃色相容性或使用風險／橘色需額外審核或政策確認／紅色不符合政策不得啟用。風險警告不能取代官方授權。</p>'
+      +FEATURES.map(function(f){
+        var dis=f.risk==='red'?' disabled':'';
+        return '<div style="border-top:1px solid #333;padding:8px 0">'
+          +'<label class="toggle"><span><strong style="color:'+COLORS[f.risk]+'">● '+f.label+'</strong> '+esc(f.name)+'</span>'
+          +'<input type="checkbox" data-risk="'+f.id+'"'+dis+'></label>'
+          +'<div class="sub">用途：'+esc(f.use)+'｜資料來源：'+esc(f.src)+'｜政策：'+esc(f.policy)+'｜狀態：'+esc(f.status)+'</div>'
+          +(f.risk==='red'?'':'<button class="btn" data-off="'+f.id+'">立即停用</button>')
+          +'</div>';}).join('')
+      +'<button class="btn" id="risk-all-off">全部立即停用</button>';
+    page.appendChild(p);
+    p.querySelectorAll('[data-risk]').forEach(function(c){
+      c.checked=localStorage.getItem('risk:'+c.dataset.risk)==='1';
+      c.addEventListener('change',function(){
+        if(c.checked && localStorage.getItem('riskAck:'+c.dataset.risk)!=='1'){
+          if(!confirm(WARN)){ c.checked=false; log('declined '+c.dataset.risk); return; }
+          localStorage.setItem('riskAck:'+c.dataset.risk,'1');
+        }
+        localStorage.setItem('risk:'+c.dataset.risk,c.checked?'1':'0');
+        log((c.checked?'enabled ':'disabled ')+c.dataset.risk);
+      });
+    });
+    p.querySelectorAll('[data-off]').forEach(function(b){
+      b.addEventListener('click',function(){
+        localStorage.setItem('risk:'+b.dataset.off,'0');
+        var c=p.querySelector('[data-risk="'+b.dataset.off+'"]'); if(c)c.checked=false;
+        log('immediate-off '+b.dataset.off);
+      });
+    });
+    var all=$('risk-all-off');
+    if(all) all.addEventListener('click',function(){
+      FEATURES.forEach(function(f){ localStorage.setItem('risk:'+f.id,'0'); });
+      p.querySelectorAll('[data-risk]').forEach(function(c){ c.checked=false; });
+      log('all-off');
+    });
+  }
+  ensure(); setInterval(ensure,2000);
+})();
+
+
+// Batch1 v21: C-class automation backend wiring (default off, risk ack).
+(function(){
+  var WARN='此功能涉及第三方遊戲客戶端介接，可能因Riot Games政策、遊戲版本或介面變更而失效，亦可能存在帳號使用風險。\n\n本軟體並非Riot Games官方產品，無法保證帳號不受處分。\n\n請確認功能用途及相關政策後再決定是否啟用。';
+  var FEATS=[['returnToLobby','自動返回房間','結算後延遲返回房間'],
+    ['honor','自動按讚','結算時讚一位隊友'],
+    ['preselectSuggestion','預選建議','只顯示建議，不自動選角（替代功能）'],
+    ['replyTemplate','回覆模板','預覽後人工確認才送出（替代功能）'],
+    ['rematchReminder','重新配對提醒','回房間時提醒，人工確認才排隊（替代功能）']];
+  function post(path,body){
+    return fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(body||{})}).then(function(r){return r.json();});
+  }
+  function ensure(){
+    var page=$('page-auto'); if(!page||document.getElementById('auto-backend')) return;
+    var p=document.createElement('div'); p.className='card'; p.id='auto-backend';
+    p.innerHTML='<h3>自動化後端（v21，預設關閉）</h3>'
+      +FEATS.map(function(f){
+        return '<label class="toggle"><span><strong>'+f[1]+'</strong><br><small class="sub">'+f[2]+'</small></span>'
+          +'<input type="checkbox" data-auto="'+f[0]+'"></label>';}).join('')
+      +'<div id="auto-status" class="sub">狀態讀取中…</div>'
+      +'<div id="rematch-box" style="display:none"><p><strong>要再來一場嗎？</strong></p>'
+      +'<button class="btn primary" id="rematch-yes">確認開始配對</button> '
+      +'<button class="btn" id="rematch-no">不用</button></div>'
+      +'<p><button class="btn" id="auto-stop">緊急停止全部自動化</button></p>'
+      +'<h4>預選建議（編輯精選，非統計）</h4><div id="preselect-box">'
+      +[['top','上路'],['jungle','打野'],['middle','中路'],['bottom','下路'],['utility','輔助']]
+        .map(function(l){return '<button class="btn" data-lane2="'+l[0]+'">'+l[1]+'</button>';}).join(' ')
+      +'<div id="preselect-out" class="sub"></div></div>'
+      +'<h4>回覆模板（人工確認）</h4>'
+      +'<select id="reply-tpl"><option value="gg">GG</option><option value="lane">報路</option><option value="wait">稍等</option></select> '
+      +'<button class="btn" id="reply-preview">預覽</button> '
+      +'<span id="reply-out"></span> <button class="btn" id="reply-copy">複製</button>';
+    page.insertBefore(p, page.firstChild);
+    p.querySelectorAll('[data-auto]').forEach(function(c){
+      c.addEventListener('change',function(){
+        if(c.checked && !confirm(WARN)){ c.checked=false; return; }
+        post('/automation/config',{feature:c.dataset.auto,enabled:c.checked,ackRisk:true})
+          .then(refresh).catch(function(){});
+      });
+    });
+    $('auto-stop').addEventListener('click',function(){
+      post('/automation/emergency-stop').then(refresh).catch(function(){});
+    });
+    $('rematch-yes').addEventListener('click',function(){
+      post('/automation/rematch-confirm').then(refresh).catch(function(){});
+    });
+    $('rematch-no').addEventListener('click',function(){
+      post('/automation/rematch-dismiss').then(refresh).catch(function(){});
+    });
+    p.querySelectorAll('[data-lane2]').forEach(function(b){
+      b.addEventListener('click',function(){
+        fetch('/automation/preselect?lane='+b.dataset.lane2)
+          .then(function(r){return r.json();})
+          .then(function(d){ $('preselect-out').textContent=
+            d.suggestions.join('、')+'｜'+d.note; }).catch(function(){});
+      });
+    });
+    $('reply-preview').addEventListener('click',function(){
+      post('/automation/reply-preview',{templateId:$('reply-tpl').value,vars:{lane:'下路'}})
+        .then(function(d){ $('reply-out').textContent=d.text||d.error||''; })
+        .catch(function(){});
+    });
+    $('reply-copy').addEventListener('click',function(){
+      if(navigator.clipboard) navigator.clipboard.writeText($('reply-out').textContent);
+    });
+    function refresh(){
+      fetch('/automation/status').then(function(r){return r.json();}).then(function(s){
+        p.querySelectorAll('[data-auto]').forEach(function(c){
+          c.checked=!!(s.config[c.dataset.auto]&&s.config[c.dataset.auto].enabled); });
+        var last=s.log&&s.log[s.log.length-1];
+        $('auto-status').textContent='階段：'+(s.phase||'未連接')
+          +(last?'｜最近：'+last.feature+' '+last.result:'');
+        $('rematch-box').style.display=s.pendingRematch?'block':'none';
+      }).catch(function(){ $('auto-status').textContent='核心未連接'; });
+    }
+    refresh(); setInterval(refresh,4000);
+  }
+  ensure(); setInterval(ensure,2000);
+})();
+
+// v22: stream mode, settings backup, player marks, item-set import, diagnostics.
+(function(){
+  var T=window.LolTools; if(!T) return;
+  function download(name,text){
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));
+    a.download=name; a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},500);
+  }
+  function marks(){ try{return JSON.parse(localStorage.getItem('playerMarks')||'[]');}catch(e){return[];} }
+  function ensure(){
+    var page=$('page-settings'); if(!page||document.getElementById('tools-v22')) return;
+    var p=document.createElement('div'); p.className='card'; p.id='tools-v22';
+    p.innerHTML='<h3>工具箱（v22）</h3>'
+      +'<label class="toggle"><span><strong>串流模式</strong><br><small class="sub">模糊帳號徽章與玩家名稱（僅本介面，不影響遊戲畫面）</small></span>'
+      +'<input type="checkbox" id="stream-mode"></label>'
+      +'<h4>設定備份</h4><button class="btn" id="set-export">匯出設定 JSON</button> '
+      +'<label class="btn">匯入設定<input type="file" id="set-import" accept=".json" style="display:none"></label> '
+      +'<span id="set-msg" class="sub"></span>'
+      +'<h4>玩家標記</h4><input id="mark-name" placeholder="玩家名稱"> '
+      +'<input id="mark-tag" placeholder="標籤（如：常同隊）"> '
+      +'<input id="mark-note" placeholder="備註"> '
+      +'<button class="btn" id="mark-add">新增/更新</button><div id="mark-list"></div>'
+      +'<h4>裝備組匯入</h4><textarea id="itemset-json" rows="4" style="width:100%" placeholder="貼上裝備組 JSON（title/blocks/items）"></textarea>'
+      +'<button class="btn" id="itemset-check">驗證預覽</button> '
+      +'<button class="btn" id="itemset-apply">確認匯入到客戶端</button> '
+      +'<span id="itemset-msg" class="sub"></span>'
+      +'<h4>診斷</h4><button class="btn" id="diag-export">匯出診斷報告（遮罩）</button> '
+      +'<span id="diag-msg" class="sub"></span>';
+    page.appendChild(p);
+    var sm=$('stream-mode');
+    sm.checked=localStorage.getItem('set:stream-mode')==='1';
+    function applyStream(){
+      var st=document.getElementById('stream-style');
+      if(sm.checked&&!st){
+        st=document.createElement('style'); st.id='stream-style';
+        st.textContent='#conn-badge,.player-name{filter:blur(6px)}';
+        document.head.appendChild(st);
+      } else if(!sm.checked&&st) st.remove();
+    }
+    sm.addEventListener('change',function(){
+      localStorage.setItem('set:stream-mode',sm.checked?'1':'0'); applyStream(); });
+    applyStream();
+    $('set-export').addEventListener('click',function(){
+      var store={}; for(var i=0;i<localStorage.length;i++){
+        var k=localStorage.key(i); store[k]=localStorage.getItem(k); }
+      download('lol-coach-settings-2026-12-14-33.json',
+        JSON.stringify(T.exportSettings(store,'2026-12-14-33'),null,2));
+      $('set-msg').textContent='已匯出（不含 token/密碼類欄位）';
+    });
+    $('set-import').addEventListener('change',function(){
+      var f=this.files[0]; if(!f) return;
+      f.text().then(function(text){
+        var v; try{ v=T.validateImport(JSON.parse(text)); }
+        catch(e){ v={ok:false,error:'JSON 解析失敗'}; }
+        if(!v.ok){ $('set-msg').textContent=v.error; return; }
+        if(!confirm('匯入 '+v.count+' 項設定？將覆蓋現有設定。')) return;
+        Object.keys(v.accepted).forEach(function(k){
+          localStorage.setItem(k,v.accepted[k]); });
+        $('set-msg').textContent='已匯入 '+v.count+' 項'
+          +(v.rejected.length?'，拒絕 '+v.rejected.length+' 項':'')+'，重新整理生效';
+      });
+    });
+    function renderMarks(){
+      $('mark-list').innerHTML=marks().map(function(m){
+        return '<p>'+esc(m.name)+' <strong>'+esc(m.tag)+'</strong> '+esc(m.note)
+          +' <button class="btn" data-del-mark="'+esc(m.name)+'">刪除</button></p>';
+      }).join('')||'<p class="sub">尚無標記</p>';
+      p.querySelectorAll('[data-del-mark]').forEach(function(b){
+        b.addEventListener('click',function(){
+          localStorage.setItem('playerMarks',
+            JSON.stringify(T.removeMark(marks(),b.dataset.delMark)));
+          renderMarks(); });
+      });
+    }
+    $('mark-add').addEventListener('click',function(){
+      var r=T.upsertMark(marks(),{name:$('mark-name').value,
+        tag:$('mark-tag').value,note:$('mark-note').value});
+      if(!r.ok){ alert(r.error); return; }
+      localStorage.setItem('playerMarks',JSON.stringify(r.marks)); renderMarks();
+    });
+    renderMarks();
+    var parsed=null;
+    $('itemset-check').addEventListener('click',function(){
+      parsed=T.parseItemSetImport($('itemset-json').value);
+      $('itemset-msg').textContent=parsed.ok
+        ? '驗證通過：'+parsed.count+' 組，'+parsed.itemSets[0].title
+        : parsed.error;
+    });
+    $('itemset-apply').addEventListener('click',function(){
+      if(!parsed||!parsed.ok){ $('itemset-msg').textContent='先驗證預覽'; return; }
+      if(!confirm('匯入裝備組到 LOL 客戶端？')) return;
+      fetch('/item-set',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({confirmed:true,itemSets:parsed.itemSets})})
+        .then(function(r){return r.json();})
+        .then(function(d){ $('itemset-msg').textContent=d.ok
+          ? '已匯入' : '失敗：'+(d.error||d.reason||'未知'); })
+        .catch(function(e){ $('itemset-msg').textContent='失敗：'+e.message; });
+    });
+    $('diag-export').addEventListener('click',function(){
+      fetch('/diagnostics').then(function(r){return r.json();}).then(function(d){
+        download('lol-coach-diagnostics.json',
+          JSON.stringify(T.maskDiagnostic(d),null,2));
+        $('diag-msg').textContent='已匯出（token/密碼已遮罩）';
+      }).catch(function(){ $('diag-msg').textContent='核心未連接'; });
+    });
+  }
+  ensure(); setInterval(ensure,2000);
+})();
+
+// v23: match stats + replay-style review (local data), loot/friends read-only.
+(function(){
+  function esc2(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function ensureStats(){
+    var page=$('page-matches'); if(!page||!window.LolStats) return;
+    var matches=window.__realMatches||[];
+    var old=document.getElementById('stats-v23');
+    if(old&&(old.dataset.done||!matches.length)) return;
+    if(old) old.remove();
+    var panel=document.createElement('div'); panel.className='card'; panel.id='stats-v23';
+    if(matches.length) panel.dataset.done='1';
+    if(!matches.length){
+      panel.innerHTML='<h3>對局詳細統計</h3><p class="sub">尚無本地戰績資料，連上客戶端後自動聚合。</p>';
+    } else {
+      var s=window.LolStats.aggregate(matches);
+      var rev=window.LolStats.reviewMatch(matches[0]);
+      panel.innerHTML='<h3>對局詳細統計（近 '+s.games+' 場，本地資料）</h3>'
+        +'<p>勝率 '+s.winRate+'%（'+s.wins+'勝'+s.losses+'敗）・'+s.streak+s.streakType
+        +'・KDA '+s.kda+'（'+s.avgK+'/'+s.avgD+'/'+s.avgA+'）</p>'
+        +'<p>補兵 '+s.csPerMin+'/分・經濟 '+s.goldPerMin+'/分・傷害 '+s.damagePerMin+'/分・視野 '+s.visionPerMin+'/分</p>'
+        +'<p>常用英雄：'+s.byChampion.slice(0,5).map(function(c){
+            return esc2(c.key)+' '+c.games+'場 '+c.winRate+'%';}).join('、')+'</p>'
+        +'<p>位置：'+s.byRole.map(function(c){
+            return esc2(c.key||'未知')+' '+c.games+'場 '+c.winRate+'%';}).join('、')+'</p>'
+        +'<h4>最近一場復盤（'+esc2(rev.championName)+' '+rev.kda+'）</h4>'
+        +rev.notes.map(function(t){return '<p>・'+esc2(t)+'</p>';}).join('')
+        +'<p class="sub">'+esc2(rev.source)+'；不讀取遊戲重播專屬檔。</p>';
+    }
+    page.appendChild(panel);
+  }
+  function ensureLootFriends(){
+    var page=$('page-settings'); if(!page||!window.LolStats) return;
+    if(document.getElementById('loot-v23')) return;
+    var panel=document.createElement('div'); panel.className='card'; panel.id='loot-v23';
+    panel.innerHTML='<h3>Loot／好友（唯讀）</h3>'
+      +'<p class="sub">只顯示清單，不分解、不升級、不邀請、不刪除。</p>'
+      +'<button class="btn" id="loot-load">讀取 Loot 與好友</button>'
+      +'<div id="loot-out"></div>';
+    page.appendChild(panel);
+    panel.querySelector('#loot-load').addEventListener('click',function(){
+      var out=panel.querySelector('#loot-out'); out.textContent='讀取中…';
+      Promise.all([
+        fetch('/loot').then(function(r){return r.json();}).catch(function(){return null;}),
+        fetch('/friends').then(function(r){return r.json();}).catch(function(){return null;})
+      ]).then(function(res){
+        var html='';
+        if(Array.isArray(res[0])){
+          var l=window.LolStats.summarizeLoot(res[0]);
+          html+='<p>Loot 共 '+l.total+' 件（'+l.kinds+' 種）</p>'
+            +l.items.slice(0,20).map(function(i){
+              return '<p>・'+esc2(i.name)+' ×'+i.count+'</p>';}).join('');
+        } else html+='<p class="sub">Loot 讀不到（未連客戶端或端點不可用）</p>';
+        if(Array.isArray(res[1])){
+          var f=window.LolStats.summarizeFriends(res[1]);
+          html+='<p>好友 '+f.total+' 人，在線 '+f.online+' 人</p>'
+            +f.names.slice(0,20).map(function(x){
+              return '<p>・'+esc2(x.name)+'（'+esc2(x.availability)+'）</p>';}).join('');
+        } else html+='<p class="sub">好友讀不到（未連客戶端或端點不可用）</p>';
+        out.innerHTML=html;
+      });
+    });
+  }
+  ensureStats(); ensureLootFriends();
+  setInterval(function(){ ensureStats(); ensureLootFriends(); },2000);
+})();
+
+
+// v24: match filter UI + toolbox expansion (reset/cache/version/diagnose).
+(function(){
+  function esc2(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function ensureFilter(){
+    var page=$('page-matches'); if(!page||!window.LolStats) return;
+    var matches=window.__realMatches||[];
+    var old=document.getElementById('filter-v24');
+    if(old&&(old.dataset.done||!matches.length)) return;
+    if(old) old.remove();
+    var panel=document.createElement('div'); panel.className='card'; panel.id='filter-v24';
+    if(matches.length) panel.dataset.done='1';
+    if(!matches.length){
+      panel.innerHTML='<h3>戰績篩選</h3><p class="sub">尚無本地戰績資料，連上客戶端後可依英雄／位置／隊列／勝敗篩選。</p>';
+      page.appendChild(panel); return;
+    }
+    function opts(vals,label){
+      return '<option value="all">'+label+'</option>'+vals.map(function(v){
+        return '<option value="'+esc2(v)+'">'+esc2(v)+'</option>';}).join('');
+    }
+    panel.innerHTML='<h3>戰績篩選（本地近場資料）</h3>'
+      +'<select id="f-champ">'+opts(window.LolStats.distinctValues(matches,'championName'),'全部英雄')+'</select> '
+      +'<select id="f-role">'+opts(window.LolStats.distinctValues(matches,'role'),'全部位置')+'</select> '
+      +'<select id="f-queue">'+opts(window.LolStats.distinctValues(matches,'queueId'),'全部隊列')+'</select> '
+      +'<select id="f-result"><option value="all">勝敗全部</option><option value="W">只看勝場</option><option value="L">只看敗場</option></select> '
+      +'<select id="f-limit"><option value="0">不限場數</option><option value="5">近5場</option><option value="10">近10場</option><option value="20">近20場</option></select>'
+      +'<div id="filter-out"></div>';
+    page.appendChild(panel);
+    function render(){
+      var sel={champion:panel.querySelector('#f-champ').value,
+        role:panel.querySelector('#f-role').value,
+        queueId:panel.querySelector('#f-queue').value,
+        result:panel.querySelector('#f-result').value,
+        limit:panel.querySelector('#f-limit').value};
+      var list=window.LolStats.filterMatches(matches,sel);
+      var out=panel.querySelector('#filter-out');
+      if(!list.length){ out.innerHTML='<p class="sub">符合條件 0 場</p>'; return; }
+      var a=window.LolStats.aggregate(list);
+      out.innerHTML='<p>符合 '+a.games+' 場・勝率 '+a.winRate+'%（'+a.wins+'勝'+a.losses+'敗）'
+        +'・KDA '+a.kda+'・補兵 '+a.csPerMin+'/分・視野 '+a.visionPerMin+'/分</p>'
+        +list.slice(0,10).map(function(m){
+          return '<p class="sub">'+(m.result==='W'?'勝':'敗')+' '+esc2(m.championName)
+            +' '+esc2(m.role||'')+' '+m.k+'/'+m.d+'/'+m.a+'</p>';}).join('');
+    }
+    panel.querySelectorAll('select').forEach(function(sel){
+      sel.addEventListener('change',render); });
+    render();
+  }
+  function ensureToolbox(){
+    var page=$('page-settings'); if(!page||!window.LolTools) return;
+    if(document.getElementById('tools-v24')) return;
+    var T=window.LolTools;
+    var p=document.createElement('div'); p.className='card'; p.id='tools-v24';
+    p.innerHTML='<h3>工具箱擴充（v24）</h3>'
+      +'<p class="sub">版本 UI 2026-12-14-33・更新來源：GitHub 白名單 repo＋簽核欄位＋SHA-256 雜湊，三者不符不更新。</p>'
+      +'<div id="storage-summary" class="sub"></div>'
+      +'<h4>連線診斷</h4><button class="btn" id="conn-diag">檢查核心與客戶端</button> '
+      +'<span id="conn-diag-out" class="sub"></span>'
+      +'<h4>快取</h4><button class="btn" id="cache-clear">清除資料快取</button> '
+      +'<span id="cache-msg" class="sub"></span>'
+      +'<h4>設定重置（只清本軟體設定，不動帳號）</h4>'
+      +[['automation','自動化'],['voice','語音'],['risk','風險確認'],['marks','玩家標記'],['ui','介面'],['all','全部設定']]
+        .map(function(x){return '<button class="btn" data-reset="'+x[0]+'">重置'+x[1]+'</button> ';}).join('')
+      +'<div id="reset-msg" class="sub"></div>';
+    page.appendChild(p);
+    function store(){ var o={}; for(var i=0;i<localStorage.length;i++){
+      var k=localStorage.key(i); o[k]=localStorage.getItem(k); } return o; }
+    function summary(){
+      var s=T.storageSummary(store());
+      p.querySelector('#storage-summary').textContent='本地儲存：'+s.keys
+        +' 個鍵，約 '+Math.round(s.approxBytes/102.4)/10+' KB（設定 '
+        +s.settingsKeys+'、快取 '+s.cacheKeys+'）';
+    }
+    summary();
+    p.querySelector('#conn-diag').addEventListener('click',function(){
+      var out=p.querySelector('#conn-diag-out'); out.textContent='檢查中…';
+      fetch('/diagnostics').then(function(r){return r.json();}).then(function(d){
+        out.textContent='核心版本 '+(d.version||'未知')+'・階段 '
+          +(d.phase||d.gameflow||'未知')+'・客戶端 '
+          +((d.connected||d.lcuConnected)?'已連接':'未連接');
+      }).catch(function(){ out.textContent='核心未連接（請先啟動 start-coach）'; });
+    });
+    p.querySelector('#cache-clear').addEventListener('click',function(){
+      var keys=T.cacheKeys(store());
+      keys.forEach(function(k){ localStorage.removeItem(k); });
+      p.querySelector('#cache-msg').textContent='已清除 '+keys.length+' 個快取鍵，重新整理後重新載入資料';
+      summary();
+    });
+    p.querySelectorAll('[data-reset]').forEach(function(b){
+      b.addEventListener('click',function(){
+        var keys=T.keysForReset(store(),b.dataset.reset);
+        if(!keys.length){ p.querySelector('#reset-msg').textContent='此範圍無已存設定'; return; }
+        if(!confirm('重置將刪除 '+keys.length+' 項設定，確定？')) return;
+        keys.forEach(function(k){ localStorage.removeItem(k); });
+        p.querySelector('#reset-msg').textContent='已重置 '+keys.length+' 項，重新整理生效';
+        summary();
+      });
+    });
+  }
+  ensureFilter(); ensureToolbox();
+  setInterval(function(){ ensureFilter(); ensureToolbox(); },2000);
+})();
+
+// v25 AI coach personalization panel (local long-term record).
+(function(){
+  function ensure(){
+    var page=$('page-coach'); if(!page||!window.LolPersonal) return;
+    if(document.getElementById('personal-panel')) return;
+    var P=window.LolPersonal, state=P.load(localStorage);
+    var panel=document.createElement('div'); panel.className='card'; panel.id='personal-panel';
+    function render(){
+      var matches=(window.__realMatches||[]);
+      panel.innerHTML='<h3>AI 教練個人化（本地長期紀錄）</h3>'
+        +'<p>'+esc(P.personalSummary(state,matches))+'</p>'
+        +'<label>主路線 <input id="pp-lane" value="'+esc(state.profile.mainLane)+'"></label> '
+        +'<label>目標 <input id="pp-goal" value="'+esc(state.profile.goal)+'"></label> '
+        +'<button class="btn" id="pp-save">儲存</button> '
+        +'<button class="btn" id="pp-snap">記錄今日快照</button>'
+        +P.planWithProgress(state,matches).map(function(x){
+          return '<p>'+esc(x.focus)+'｜'+esc(x.drill)+'（已完成 '+x.doneCount+' 天） '
+            +'<button class="btn" data-drill="'+esc(x.key)+'">今天完成</button></p>';}).join('')
+        +'<p class="sub">紀錄只存本機瀏覽器，不上傳；樣本不足時不下結論。</p>';
+      panel.querySelector('#pp-save').onclick=function(){
+        state=P.setProfile(state,{mainLane:panel.querySelector('#pp-lane').value,
+          goal:panel.querySelector('#pp-goal').value});
+        P.save(localStorage,state); render(); };
+      panel.querySelector('#pp-snap').onclick=function(){
+        state=P.recordSnapshot(state,window.__realMatches||[]);
+        P.save(localStorage,state); render(); };
+      panel.querySelectorAll('[data-drill]').forEach(function(b){
+        b.onclick=function(){ state=P.markDrillDone(state,b.dataset.drill);
+          P.save(localStorage,state); render(); }; });
+    }
+    render(); page.insertBefore(panel,page.firstChild);
+  }
+  ensure(); setInterval(ensure,2000);
+})();
+
+
+// v26: OP.GG champion data center + settings (low-frequency, cited).
+(function(){
+  function cfg(k,d){ return localStorage.getItem('opgg:'+k)||d; }
+  function counterLine(label,detail,names){
+    if(detail&&detail.length) return '<br>'+label+' '+detail.map(function(c){
+      return esc(c.name)+(c.winRate!=null?' '+c.winRate+'%':'')
+        +(c.games!=null?'（'+c.games+' 場）':'');}).join('、');
+    if(names&&names.length) return '<br>'+label+' '+esc(names.join('、'))+'（勝率數字未解析）';
+    return '';
+  }
+  function metaHistory(){
+    try{ return JSON.parse(localStorage.getItem('opgg:meta-history')||'[]'); }
+    catch(e){ return []; }
+  }
+  function saveMetaAndRender(d){
+    var el=$('opgg-meta-out'); if(!el||!window.LolOpgg) return;
+    var snap=window.LolOpgg.metaSnapshot(d);
+    if(!snap){ el.textContent=''; return; }
+    var hist=window.LolOpgg.mergeMetaHistory(metaHistory(),snap);
+    try{ localStorage.setItem('opgg:meta-history',JSON.stringify(hist)); }catch(e){}
+    var cmp=window.LolOpgg.compareMetaHistory(hist,window.LolOpgg.metaKey(snap));
+    var rows=cmp.entries.slice(-5).map(function(x){
+      return esc(x.patch||'?')+' 版｜勝率 '+(x.winRate!=null?x.winRate+'%':'—')
+        +'｜選用 '+(x.pickRate!=null?x.pickRate+'%':'—')
+        +'｜Ban '+(x.banRate!=null?x.banRate+'%':'—')
+        +'｜'+esc(String(x.fetchedAt||'').slice(0,10));}).join('<br>');
+    el.innerHTML='<br><strong>Meta 歷史（本地快照，來源 OP.GG）</strong><br>'+rows
+      +'<br>'+esc(cmp.note)
+      +(cmp.enough?'<br>差值：勝率 '+(cmp.deltas.winRate!=null?(cmp.deltas.winRate>=0?'+':'')+cmp.deltas.winRate+'%':'—')
+        +'｜選用 '+(cmp.deltas.pickRate!=null?(cmp.deltas.pickRate>=0?'+':'')+cmp.deltas.pickRate+'%':'—')
+        +'｜Ban '+(cmp.deltas.banRate!=null?(cmp.deltas.banRate>=0?'+':'')+cmp.deltas.banRate+'%':'—'):'');
+  }
+  var auxMode=/[?&]aux=opgg/.test(location.search);
+  function ensure(){
+    var cp=$('page-champions');
+    if(auxMode && !document.getElementById('opgg-aux-root')){
+      var layout=document.querySelector('.layout');
+      if(layout) layout.style.display='none';
+      var root=document.createElement('div'); root.id='opgg-aux-root';
+      root.style.cssText='max-width:560px;margin:16px auto;padding:0 12px';
+      root.innerHTML='<h2 style="margin:8px 0">OP.GG 輔助視窗</h2>'
+        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-14-33）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
+      document.body.appendChild(root);
+      cp=root;
+    } else if(auxMode){ cp=document.getElementById('opgg-aux-root'); }
+    if(cp && !document.getElementById('opgg-panel')){
+      var p=document.createElement('div'); p.className='card'; p.id='opgg-panel';
+      p.innerHTML='<h3>OP.GG 英雄數據中心</h3>'
+        +'<p class="sub">數據來自 OP.GG 公開頁面（官方說明原則不禁止爬取，須標來源、不得過量請求）。快取 6 小時、請求間隔 2 秒；抓不到時降級為來源連結，不編造統計。</p>'
+        +'<input id="opgg-champ" placeholder="英雄英文名，如 Jinx" value="'+esc(cfg('champion','Jinx'))+'"> '
+        +'<select id="opgg-lane">'+[['top','上路'],['jungle','打野'],['middle','中路'],['bottom','下路'],['utility','輔助']]
+          .map(function(l){return '<option value="'+l[0]+'"'+(cfg('lane','bottom')===l[0]?' selected':'')+'>'+l[1]+'</option>';}).join('')+'</select> '
+        +'<input id="opgg-region-q" placeholder="伺服器 region（空白預設）" value="'+esc(cfg('region',''))+'" style="width:130px"> '
+        +'<input id="opgg-tier-q" placeholder="牌位 tier" value="'+esc(cfg('tier',''))+'" style="width:90px"> '
+        +'<input id="opgg-mode-q" placeholder="模式 queue_type" value="'+esc(cfg('mode',''))+'" style="width:110px"> '
+        +'<button class="btn primary" id="opgg-go">查詢 OP.GG 數據</button> '
+        +'<button class="btn" id="opgg-syn-go">查詢搭配</button> '
+        +(auxMode?'':'<button class="btn" id="opgg-aux-open">開啟獨立視窗</button>')
+        +'<div id="opgg-out" class="sub">尚未查詢。</div>'
+        +'<div id="opgg-syn-out" class="sub"></div>'
+        +'<div id="opgg-meta-out" class="sub"></div>';
+      cp.insertBefore(p, cp.firstChild);
+      $('opgg-go').addEventListener('click',function(){
+        var champ=$('opgg-champ').value.trim(), lane=$('opgg-lane').value;
+        localStorage.setItem('opgg:champion',champ);
+        localStorage.setItem('opgg:lane',lane);
+        var out=$('opgg-out'); out.textContent='查詢中（低頻請求）…';
+        localStorage.setItem('opgg:region',$('opgg-region-q').value.trim());
+        localStorage.setItem('opgg:tier',$('opgg-tier-q').value.trim());
+        localStorage.setItem('opgg:mode',$('opgg-mode-q').value.trim());
+        fetch('/opgg/champion?champion='+encodeURIComponent(champ)+'&lane='+encodeURIComponent(lane)
+          +'&region='+encodeURIComponent(cfg('region',''))+'&tier='+encodeURIComponent(cfg('tier',''))
+          +'&mode='+encodeURIComponent(cfg('mode','')))
+          .then(function(r){return r.json();})
+          .then(function(d){
+            if(!d.ok){ out.innerHTML='抓不到數據（'+esc(d.error||'解析失敗')+'）。<a href="'+esc(d.sourceUrl||'https://op.gg/lol/champions')+'" target="_blank" rel="noopener">在 OP.GG 查看</a>（來源：OP.GG）'; return; }
+            out.innerHTML='<strong>'+esc(d.champion)+'</strong> '
+              +(d.tier?'Tier <strong style="color:#fbbf24">'+esc(d.tier)+'</strong> ':'')
+              +(d.patch?'版本 '+esc(d.patch)+' ':'')
+              +'勝率 '+(d.winRate!=null?d.winRate+'%':'—')
+              +'｜選用率 '+(d.pickRate!=null?d.pickRate+'%':'—')
+              +'｜Ban率 '+(d.banRate!=null?d.banRate+'%':'—')
+              +(d.sampleGames?'｜樣本（最大組合）'+d.sampleGames+' 場':'')
+              +'<br>來源：<a href="'+esc(d.sourceUrl)+'" target="_blank" rel="noopener">OP.GG</a>'
+              +'｜取得時間 '+esc(d.fetchedAt||'')+(d.cached?'（快取）':'')+(d.stale?'（舊快取）':'')
+              +(d.skillOrder?'<br>技能順序 '+esc(d.skillOrder.order)+'（選用 '+d.skillOrder.pickRate+'%・'+d.skillOrder.games+' 場・勝率 '+d.skillOrder.winRate+'%）':'')
+              +(d.spells&&d.spells[0]?'<br>召喚師技能 '+esc(d.spells[0].spellNames.join(' + '))+'（選用 '+d.spells[0].pickRate+'%・勝率 '+d.spells[0].winRate+'%）':'')
+              +(d.coreBuilds&&d.coreBuilds[0]?'<br>核心裝備 '+d.coreBuilds.slice(0,3).map(function(b){return esc(b.items.map(function(i){return i.name;}).join(' → '))+'（'+b.pickRate+'%・'+b.games+'場・勝率'+b.winRate+'%）';}).join('；'):'')
+              +(d.runes&&d.runes.length?'<br>熱門符文 '+d.runes.slice().sort(function(x,y){return y.pickRate-x.pickRate;}).slice(0,6).map(function(r){return esc(r.name)+' '+r.pickRate+'%';}).join('、'):'')
+              +counterLine('弱勢對局（對線勝率）',d.weakAgainstDetail,d.weakAgainst)
+              +counterLine('強勢對局（對線勝率）',d.strongAgainstDetail,d.strongAgainst)
+              +'<br><button class="btn" id="opgg-apply">一鍵套用 OP.GG 符文＋技能</button> <span id="opgg-apply-status"></span>';
+            saveMetaAndRender(d);
+            var ab=$('opgg-apply');
+            if(ab) ab.addEventListener('click',function(){
+              var lo=window.LolOpgg&&window.LolOpgg.buildLoadout(d);
+              if(!lo){ $('opgg-apply-status').textContent='符文資料不足，無法套用（不編造）'; return; }
+              if(!confirm('套用 OP.GG 符文與召喚師技能？會覆寫目前符文頁。')) return;
+              fetch('/apply-loadout',{method:'POST',headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({spell1Id:lo.spell1Id,spell2Id:lo.spell2Id,
+                  runePage:{name:lo.name,primaryStyleId:lo.primaryStyleId,
+                    subStyleId:lo.subStyleId,selectedPerkIds:lo.selectedPerkIds,current:true}})})
+                .then(function(r){return r.json();})
+                .then(function(o){ $('opgg-apply-status').textContent=
+                  (o.spellsError||o.runesError)?('部分失敗：'+(o.spellsError||'')+' '+(o.runesError||''))
+                  :'已套用 OP.GG 配置（來源 OP.GG）'; })
+                .catch(function(e){ $('opgg-apply-status').textContent='套用失敗：'+e.message; });
+            });
+          })
+          .catch(function(){ out.innerHTML='核心未連線，無法查詢。<a href="https://op.gg/lol/champions" target="_blank" rel="noopener">在 OP.GG 查看</a>'; });
+      });
+      var synBtn=$('opgg-syn-go');
+      if(synBtn) synBtn.addEventListener('click',function(){
+        var champ=$('opgg-champ').value.trim(), lane=$('opgg-lane').value;
+        var out=$('opgg-syn-out'); out.textContent='查詢搭配中（另一次低頻請求）…';
+        fetch('/opgg/synergies?champion='+encodeURIComponent(champ)+'&lane='+encodeURIComponent(lane)
+          +'&region='+encodeURIComponent(cfg('region',''))+'&tier='+encodeURIComponent(cfg('tier',''))
+          +'&mode='+encodeURIComponent(cfg('mode','')))
+          .then(function(r){return r.json();})
+          .then(function(d){
+            if(!d.ok){ out.innerHTML='搭配抓不到（'+esc(d.error||'解析失敗')+'）。<a href="'+esc(d.sourceUrl||'https://op.gg/lol/champions')+'" target="_blank" rel="noopener">在 OP.GG 查看搭配</a>（來源：OP.GG）'; return; }
+            var laneZh={top:'上路',jungle:'打野',middle:'中路',bottom:'下路',support:'輔助'};
+            out.innerHTML='<br><strong>英雄搭配</strong>'+(d.patch?'（版本 '+esc(d.patch)+'）':'')
+              +Object.keys(d.synergies).map(function(k){
+                return '<br>配'+laneZh[k]+'：'+d.synergies[k].map(function(r){
+                  return esc(r.name)+' 勝率 '+r.winRate+'%（選用 '+r.pickRate+'%・'+r.games+' 場）';
+                }).join('、');}).join('')
+              +'<br>來源：<a href="'+esc(d.sourceUrl)+'" target="_blank" rel="noopener">OP.GG</a>'
+              +'｜取得時間 '+esc(d.fetchedAt||'')+(d.cached?'（快取）':'')+(d.stale?'（舊快取）':'');
+          })
+          .catch(function(){ out.innerHTML='核心未連線，無法查詢搭配。<a href="https://op.gg/lol/champions" target="_blank" rel="noopener">在 OP.GG 查看</a>'; });
+      });
+      var auxBtn=$('opgg-aux-open');
+      if(auxBtn) auxBtn.addEventListener('click',function(){
+        window.open('/?aux=opgg','lol-opgg-aux','width=560,height=820');
+      });
+      if(auxMode) $('opgg-go').click();
+    }
+    var sp=$('page-settings');
+    if(!auxMode && sp && !document.getElementById('opgg-settings')){
+      var s=document.createElement('div'); s.className='card'; s.id='opgg-settings';
+      s.innerHTML='<h3>OP.GG 數據來源設定</h3>'
+        +'<label class="toggle"><span>預設伺服器（region，空白=OP.GG 預設）</span><input id="opgg-region" value="'+esc(cfg('region',''))+'"></label>'
+        +'<label class="toggle"><span>預設牌位（tier，空白=預設）</span><input id="opgg-tier" value="'+esc(cfg('tier',''))+'"></label>'
+        +'<p><button class="btn" id="opgg-clear">清除 OP.GG 快取</button></p>'
+        +'<p class="sub">快取 6 小時、請求間隔 2 秒、失敗退避重試；不繞過登入或存取控制。政策來源：OP.GG Help Center。</p>';
+      sp.appendChild(s);
+      $('opgg-region').addEventListener('change',function(){ localStorage.setItem('opgg:region',this.value.trim()); });
+      $('opgg-tier').addEventListener('change',function(){ localStorage.setItem('opgg:tier',this.value.trim()); });
+      $('opgg-clear').addEventListener('click',function(){
+        fetch('/opgg/champion?clearCache=1').catch(function(){});
+      });
+    }
+  }
+  ensure(); setInterval(ensure,2000);
 })();
