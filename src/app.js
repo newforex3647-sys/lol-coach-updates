@@ -507,6 +507,48 @@ window.__speakBroadcast=function(text,force){
   var hero=home.firstChild;
   home.insertBefore(panel, hero.nextSibling);
   function champByKey(){ var m={}; if(SNAP)SNAP.champions.forEach(function(c){m[String(c.key)]=c;}); return m; }
+
+  // OP.GG real guide (skill order / starter / core) for my champion;
+  // generic guide only as labelled fallback while loading or unreadable.
+  var guideCache={};
+  function itemZh(it){
+    if(SNAP&&SNAP.items){ var hit=SNAP.items.find(function(x){return String(x.id)===String(it.id);});
+      if(hit) return hit.name; }
+    return it.name;
+  }
+  function comboText(c){
+    if(!c||!c.items||!c.items.length) return null;
+    return c.items.map(itemZh).join('＋')+'（選用率 '+c.pickRate+'%・'+c.games+' 場・勝率 '+c.winRate+'%）';
+  }
+  function guideHtml(champ,lane,g){
+    var key=champ.id+'|'+lane, d=guideCache[key];
+    var generic='<p><strong>技能加點：</strong>'+esc(g.skill)+'</p>'
+      +'<p><strong>起始裝備：</strong>'+esc(g.start)+'</p>'
+      +'<p><strong>核心裝備：</strong>'+esc(g.core)+'</p>';
+    if(d===undefined){
+      guideCache[key]=null;
+      fetch('/opgg/champion?champion='+encodeURIComponent(champ.id)+'&lane='+encodeURIComponent(lane))
+        .then(function(r){return r.json();})
+        .then(function(x){ guideCache[key]=x||false; refresh(); })
+        .catch(function(){ guideCache[key]=false; });
+      return '<p class="sub">讀取 OP.GG 推薦玩法中，先顯示通用推薦（非 OP.GG 資料）：</p>'+generic;
+    }
+    var skill=d&&d.skillOrder, start=d&&comboText((d.starterItems||[])[0]),
+        core=d&&comboText((d.coreBuilds||[])[0]);
+    if(!d||(!skill&&!start&&!core))
+      return '<p class="sub">OP.GG 推薦玩法讀不到，以下為通用推薦（非 OP.GG 資料，不編造數字）：</p>'+generic;
+    var counts={}; if(skill) skill.order.split(' ').forEach(function(k){counts[k]=(counts[k]||0)+1;});
+    var ranked=['Q','W','E'].sort(function(a,b){return (counts[b]||0)-(counts[a]||0);});
+    return (skill?'<p><strong>技能加點：</strong>主 '+ranked[0]+' 副 '+ranked[1]
+        +'（'+esc(skill.order)+'，選用率 '+skill.pickRate+'%・'+skill.games+' 場・勝率 '+skill.winRate+'%）</p>'
+        :'<p><strong>技能加點：</strong>'+esc(g.skill)+' <span class="sub">（通用推薦，OP.GG 未讀到）</span></p>')
+      +(start?'<p><strong>起始裝備：</strong>'+esc(start)+'</p>'
+        :'<p><strong>起始裝備：</strong>'+esc(g.start)+' <span class="sub">（通用推薦，OP.GG 未讀到）</span></p>')
+      +(core?'<p><strong>核心裝備：</strong>'+esc(core)+'</p>'
+        :'<p><strong>核心裝備：</strong>'+esc(g.core)+' <span class="sub">（通用推薦，OP.GG 未讀到）</span></p>')
+      +'<p class="sub">來源：OP.GG'+(d.patch?'（'+esc(d.patch)+'）':'')
+      +'，取得 '+esc((d.fetchedAt||'').slice(0,16).replace('T',' '))+'</p>';
+  }
   function refresh(){
     window.LolLcu.get('/champ-select').then(function(session){
       var s=window.LolCompanion.champSelectSummary(session,champByKey());
@@ -1166,9 +1208,7 @@ window.__speakBroadcast=function(text,force){
        +'<img src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/'+champ.id+'.png" width="72" height="72" style="border-radius:12px">'
        +'<div><div style="font-size:24px;font-weight:800">'+esc(champ.name)+' '+esc(champ.title||'')+'</div>'
        +'<div class="sub">'+esc(champ.tags.join(' / '))+'</div></div></div>'
-       +'<p><strong>技能加點：</strong>'+esc(g.skill)+'</p>'
-       +'<p><strong>起始裝備：</strong>'+esc(g.start)+'</p>'
-       +'<p><strong>核心裝備：</strong>'+esc(g.core)+'</p>'
+       +guideHtml(champ, me.position||'bottom', g)
        +'<div id="rune-rec" style="border:2px solid #fbbf24;border-radius:10px;padding:10px;margin:10px 0">'
        +'<strong style="font-size:18px">推薦符文</strong> <span class="sub">讀取 OP.GG 真實資料中…</span>'
        +'<div id="rune-rec-body"><p>通用預設：'+esc(preset.name)+'</p></div>'
@@ -1577,8 +1617,8 @@ var D=window.LolData,C=window.LolCoach;
     $('set-export').addEventListener('click',function(){
       var store={}; for(var i=0;i<localStorage.length;i++){
         var k=localStorage.key(i); store[k]=localStorage.getItem(k); }
-      download('lol-coach-settings-2026-12-14-45.json',
-        JSON.stringify(T.exportSettings(store,'2026-12-14-45'),null,2));
+      download('lol-coach-settings-2026-12-14-46.json',
+        JSON.stringify(T.exportSettings(store,'2026-12-14-46'),null,2));
       $('set-msg').textContent='已匯出（不含 token/密碼類欄位）';
     });
     $('set-import').addEventListener('change',function(){
@@ -1763,7 +1803,7 @@ var D=window.LolData,C=window.LolCoach;
     var T=window.LolTools;
     var p=document.createElement('div'); p.className='card'; p.id='tools-v24';
     p.innerHTML='<h3>工具箱擴充（v24）</h3>'
-      +'<p class="sub">版本 UI 2026-12-14-45・更新來源：GitHub 白名單 repo＋簽核欄位＋SHA-256 雜湊，三者不符不更新。</p>'
+      +'<p class="sub">版本 UI 2026-12-14-46・更新來源：GitHub 白名單 repo＋簽核欄位＋SHA-256 雜湊，三者不符不更新。</p>'
       +'<div id="storage-summary" class="sub"></div>'
       +'<h4>連線診斷</h4><button class="btn" id="conn-diag">檢查核心與客戶端</button> '
       +'<span id="conn-diag-out" class="sub"></span>'
@@ -1889,7 +1929,7 @@ var D=window.LolData,C=window.LolCoach;
       var root=document.createElement('div'); root.id='opgg-aux-root';
       root.style.cssText='max-width:560px;margin:16px auto;padding:0 12px';
       root.innerHTML='<h2 style="margin:8px 0">OP.GG 輔助視窗</h2>'
-        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-14-45）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
+        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-14-46）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
       document.body.appendChild(root);
       cp=root;
     } else if(auxMode){ cp=document.getElementById('opgg-aux-root'); }
