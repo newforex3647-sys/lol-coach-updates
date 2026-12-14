@@ -155,7 +155,7 @@
       var s = p.scores || {};
       return { name: p.riotIdGameName || p.summonerName || '',
         tag: p.riotIdTagLine || '',
-        champion: p.championName || '', level: p.level || 0,
+        champion: p.championName || '', level: p.level || 0, position: (p.position||'').toLowerCase(),
         k: s.kills || 0, d: s.deaths || 0, a: s.assists || 0,
         cs: s.creepScore || 0, dead: !!p.isDead,
         respawn: Math.round(p.respawnTimer || 0),
@@ -345,6 +345,7 @@
     middle:['阿璃','犽宿','奧莉安娜','星朵拉','逆命','阿祈爾','維克特','勒布朗','劫','卡特蓮娜','菲斯','伊瑞莉雅','阿卡莉','賽勒斯','犽凝','薇可絲','奧莉安娜','安妮','麗珊卓','塔莉雅','庫奇','路西恩','崔絲塔娜','汎','凱莎','伊澤瑞爾','希格斯','威寇茲','齊勒斯','梅爾','歐羅拉','漢默丁格'],
     utility:['瑟雷西','露璐','納帝魯斯','拉克絲','悠咪','索拉卡','珍娜','娜米','布朗姆','雷歐娜','亞歷斯塔','魔甘娜','卡瑪','巴德','派克','銳空','瑟菈紛','米里歐','瑞娜妲','賽娜','艾希','希格斯','翱銳龍獸','塔里克','布里茨','史瓦妮','波比','尼可'] };
   function inferEnemyLane(name, myPosition){
+    if (name==='悠咪') return 'utility'; // 悠咪基本上就是輔助
     if (ADC_NAMES.indexOf(name) >= 0) return 'bottom'; // 射手預設下路
     var lanes=['top','jungle','middle','utility'];
     for (var i=0;i<lanes.length;i++)
