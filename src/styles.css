@@ -303,3 +303,21 @@ main{margin-left:auto!important;margin-right:auto!important}
 .ingame-row{grid-template-columns:minmax(0,1fr) 150px minmax(0,1fr);max-width:960px;width:100%;margin:3px auto;justify-content:center}
 #lane-matchups{max-width:1000px;margin:0 auto}
 .lane-matchup{max-width:1000px;margin:0 auto;justify-content:center}
+
+/* v60 card layout (Duke: 圖片置中，其他文字放其他地方，不然歪七扭八):
+   portrait centred as the main element, name/meta as neat centred
+   lines under it; identical structure left/right = mirror-symmetric.
+   Portrait sizes unchanged (in-game 80px, lane 96px, counter 56px).
+   In-game card ≈ 80 portrait + 15 name + 14 meta + 8 padding ≈ 117px,
+   five lanes ≈ 593px — still one screen. */
+.ingame-card{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1px}
+.ingame-portrait{display:flex;justify-content:center;align-items:center;width:100%}
+.ingame-portrait img.ingame-champ-icon{display:block;margin:0 auto}
+.ingame-champ-empty{display:inline-flex;align-items:center;justify-content:center;width:80px;height:80px;border-radius:10px;background:rgba(127,150,180,.18);color:#94a3b8;font-weight:800;font-size:28px}
+.ingame-name{font-weight:800;font-size:14px;line-height:1.2;text-align:center;max-width:100%}
+.ingame-meta{text-align:center;max-width:100%}
+.lane-side{flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px}
+.lane-side.mine,.lane-side.theirs{justify-content:center;text-align:center}
+.lane-portrait{display:flex;justify-content:center;align-items:center;width:100%}
+.lane-portrait img.lane-champ-icon{display:block;margin:0 auto}
+.lane-champ-name{text-align:center;max-width:100%}
