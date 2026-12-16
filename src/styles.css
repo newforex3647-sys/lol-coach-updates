@@ -362,3 +362,22 @@ main{margin-left:auto!important;margin-right:auto!important}
 .strong-pick img{width:48px;height:48px;border-radius:8px;border:2px solid rgba(251,191,36,.55);object-fit:cover}
 .strong-name{font-weight:800;font-size:13px;line-height:1.2}
 .strong-meta{color:#94a3b8;font-weight:700;font-size:11px;line-height:1.2;white-space:nowrap}
+
+/* v64 champ-select tidy (Duke: screen looked messy): counters top 3
+   per side with name + win rate small text under the icon; strong
+   recommendation icons smaller; missing icons keep a ? placeholder;
+   loading/unavailable rows same height as loaded rows. */
+.counter-pick{display:flex;flex-direction:column;align-items:center;gap:0;min-width:64px;cursor:help}
+.counter-pick .counter-icon{width:44px;height:44px}
+.counter-pick .counter-icon img{width:40px!important;height:40px!important}
+.counter-name{font-weight:800;font-size:12px;line-height:1.2;white-space:nowrap}
+.counter-meta{color:#94a3b8;font-weight:700;font-size:11px;line-height:1.2;white-space:nowrap}
+.counter-missing::after{content:"?";color:#94a3b8;font-weight:900;font-size:18px}
+.lane-matchup .counter-icons{justify-content:space-evenly;flex-wrap:nowrap}
+.counter-board,.strong-board{min-height:118px;box-sizing:border-box}
+.counter-placeholder{display:flex;align-items:center;justify-content:center;text-align:center}
+.strong-board{display:flex;flex-direction:column;justify-content:center}
+.strong-icon{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:8px;border:2px solid rgba(251,191,36,.55);background:rgba(0,0,0,.25);overflow:hidden}
+.strong-pick img{width:36px;height:36px;border:0;border-radius:6px}
+.strong-missing::after{content:"?";color:#94a3b8;font-weight:900;font-size:16px}
+.lane-portrait-missing::after{content:"?";display:inline-flex;align-items:center;justify-content:center;width:80px;height:80px;border-radius:12px;background:rgba(127,150,180,.18);color:#94a3b8;font-weight:900;font-size:28px;border:2px solid rgba(127,150,180,.45);box-sizing:border-box}
