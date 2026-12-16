@@ -214,3 +214,18 @@ main{max-width:1100px;margin:0 auto;width:100%}
    whose backdrop-filter would otherwise trap position:fixed),
    one line, never clipped. */
 #version-stamp{position:fixed!important;left:10px!important;bottom:10px!important;z-index:9999;white-space:nowrap;line-height:1.4;max-width:calc(100vw - 20px)}
+
+/* v50 champ-select main area: matchup + counter board at the very top
+   of home, one screen, no scrolling during the ~15s pick window.
+   Advantage/disadvantage icon rows sit side by side, icons smaller. */
+#lane-panel{margin-bottom:6px}
+#lane-matchups{max-width:900px}
+.lane-matchup{padding:3px 0 5px}
+.lane-matchup .split-bar{height:6px;margin:2px 0}
+.counter-board{grid-template-columns:1fr 1fr;gap:6px;margin:3px 0}
+.counter-row{gap:6px;padding:3px 6px;border-radius:8px}
+.counter-label{flex:0 0 34px;font-size:12px}
+.counter-icons{gap:4px;flex-wrap:nowrap;overflow:hidden}
+.counter-icon{width:30px;height:30px;border-radius:7px;flex:0 0 auto}
+.counter-icon img{width:26px;height:26px;border-radius:5px}
+@media(max-width:900px){.counter-board{grid-template-columns:1fr}}
