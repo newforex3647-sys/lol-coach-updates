@@ -1296,6 +1296,81 @@ var D=window.LolData,C=window.LolCoach;
   panel.innerHTML='<h3>選角比對分析 <span id="lane-countdown" style="color:#fbbf24;font-size:16px"></span></h3><div id="lane-matchups"></div>';
   home.insertBefore(panel, home.firstChild);
   var POS=[['top','上路'],['jungle','打野'],['middle','中路'],['bottom','下路'],['utility','輔助']];
+  // v63: version-strong recommendations per lane while the enemy has
+  // not picked (once they pick, the counter board takes priority).
+  // Candidate pool is editorial; Tier / win rate are real OP.GG data
+  // via the existing core endpoint (serialized + 6h cache in core).
+  // Results also persist in localStorage so later champ selects show
+  // instantly with source + fetch time; stale (>6h) refreshes behind.
+  var strongCache={};
+  try{ strongCache=JSON.parse(localStorage.getItem('opggStrongCacheV63')||'{}')||{}; }catch(e){ strongCache={}; }
+  var strongState={}; // key -> undefined loading | record | false unavailable
+  Object.keys(strongCache).forEach(function(k){
+    if(strongCache[k]&&strongCache[k].data) strongState[k]=strongCache[k].data; });
+  function strongKey(c,lane){ return c.id+'|'+lane; }
+  function fetchStrong(c,lane){
+    var key=strongKey(c,lane);
+    var hit=strongCache[key];
+    var fresh=hit&&hit.at&&(Date.now()-hit.at<6*3600*1000);
+    if(fresh||strongState[key]===false) return;
+    if(strongState[key]&&strongState[key].__fetching) return;
+    if(strongState[key]&&strongState[key].ok&&strongState[key].__session) return;
+    if(hit&&hit.data) strongState[key]=Object.assign({__fetching:true},hit.data);
+    else strongState[key]={__fetching:true,ok:false};
+    fetch('/opgg/champion?champion='+encodeURIComponent(c.id)+'&lane='+encodeURIComponent(lane))
+      .then(function(r){return r.json();})
+      .then(function(x){
+        if(x&&x.ok){
+          x.__session=true; strongState[key]=x;
+          strongCache[key]={data:x,at:Date.now()};
+          try{ localStorage.setItem('opggStrongCacheV63',JSON.stringify(strongCache)); }catch(e){}
+        } else if(!(hit&&hit.data)) strongState[key]=false;
+        else strongState[key]=hit.data;
+        refresh();
+      })
+      .catch(function(){
+        strongState[key]=(hit&&hit.data)?hit.data:false; });
+  }
+  function strongCandidatesFor(lane){
+    var champs=(window.LolSnapshot&&window.LolSnapshot.champions)||[];
+    return window.LolCompanion.strongCandidates(lane).map(function(n){
+      return champs.find(function(c){return c.name===n;})||null;
+    }).filter(Boolean);
+  }
+  function strongBoard(lane,excluded){
+    var cands=strongCandidatesFor(lane);
+    var dataById={};
+    cands.forEach(function(c){
+      var st=strongState[strongKey(c,lane)];
+      dataById[c.id]=(st&&st.__fetching&&!st.ok)?undefined:st; });
+    var rows=window.LolCompanion.rankStrongPicks(cands,dataById,excluded);
+    if(!rows.length)
+      return '<div class="strong-board"><div class="strong-title">版本強勢推薦</div>'
+        +'<p class="sub" style="margin:2px 0">候選已被 Ban／選走。</p></div>';
+    var anyData=rows.some(function(r){return r.hasData;});
+    var anyLoading=rows.some(function(r){return r.loading;});
+    var patch=null,at=null;
+    rows.forEach(function(r){ if(r.patch)patch=r.patch; if(r.fetchedAt)at=r.fetchedAt; });
+    var picks=rows.map(function(r){
+      var c=cands.find(function(x){return x.id===r.id;});
+      var meta=r.hasData
+        ? ((r.tier?('Tier '+esc(r.tier)):'Tier —')
+          +(r.winRate!=null?(' · 勝率 '+r.winRate+'%'):''))
+        : (r.loading?'OP.GG 讀取中…':'OP.GG 讀不到');
+      var label=r.name+'｜'+meta+'（來源 OP.GG）';
+      return '<span class="strong-pick" title="'+esc(label)+'" aria-label="'+esc(label)+'">'
+        +'<img src="'+esc((c&&c.icon)||'')+'" alt="'+esc(r.name)+'" width="48" height="48" loading="lazy" onerror="this.style.display=\'none\'">'
+        +'<span class="strong-name">'+esc(r.name)+'</span>'
+        +'<span class="strong-meta">'+meta+'</span></span>';
+    }).join('');
+    return '<div class="strong-board"><div class="strong-title">版本強勢推薦'
+      +'<small>候選編輯精選 · Tier/勝率 OP.GG'
+      +(patch?(' '+esc(patch)):'')
+      +(at?(' · 取得 '+esc(String(at).slice(0,16).replace('T',' '))):'')
+      +'</small></div><div class="strong-picks">'+picks+'</div>'
+      +(!anyData&&!anyLoading?'<p class="sub" style="margin:2px 0">OP.GG 數據讀不到，不編造 Tier／勝率。</p>':'')
+      +'</div>';
+  }
   function refresh(){
     window.LolLcu.get('/champ-select').then(function(session){
       var byKey={}; if(window.LolSnapshot)window.LolSnapshot.champions.forEach(function(c){byKey[String(c.key)]=c;});
@@ -1319,19 +1394,36 @@ var D=window.LolData,C=window.LolCoach;
         return '<div class="lane-side '+side+'"><div class="lane-portrait">'+champIcon(c,side)+'</div>'+name+'</div>';
       }
       var laneResults=[];
+      // Excluded from recommendations: banned or already picked.
+      var excluded=(s.myBans||[]).concat(s.theirBans||[])
+        .concat(s.myTeam.map(function(x){return x.championName;}))
+        .concat((s.theirTeam||[]).map(function(x){return x.championName;}));
+      // Prefetch OP.GG strong data, Duke's lane first; lanes where the
+      // enemy already picked show counters instead, so skip fetching.
+      var me=s.myTeam.find(function(x){return x.isMe;});
+      var fetchOrder=POS.slice().sort(function(a,b){
+        return (me&&b[0]===me.position?1:0)-(me&&a[0]===me.position?1:0); });
+      fetchOrder.forEach(function(p){
+        var theirs=assigned.find(function(x){return x.position===p[0]&&x.championId;});
+        if(theirs) return;
+        strongCandidatesFor(p[0]).forEach(function(c){
+          if(excluded.indexOf(c.name)<0) fetchStrong(c,p[0]); });
+      });
       var rows=POS.map(function(p){
         var mine=s.myTeam.find(function(x){return x.position===p[0];});
         var theirs=assigned.find(function(x){return x.position===p[0]&&x.championId;});
         var mc=(mine&&mine.championId)?byKey[String(mine.championId)]:null;
         var tc=(theirs&&theirs.championId)?byKey[String(theirs.championId)]:null;
         if(!tc)
-          return '<div class="lane-matchup lane-solo" data-lane="'+p[0]+'">'
+          // Enemy not picked yet: version-strong recommendations fill
+          // the right side; once they pick, counter board replaces it.
+          return '<div class="lane-matchup lane-with-board" data-lane="'+p[0]+'">'
             +'<div class="lane-header">'
             +laneSide(mc,'mine','我方未選')
             +'<div class="lane-center"><div class="lane-name">'+p[1]+'</div>'
             +'<div class="lane-wait">等待對方選角</div></div>'
             +laneSide(null,'theirs','對方未選')
-            +'</div></div>';
+            +'</div>'+strongBoard(p[0],excluded)+'</div>';
         var board=window.__counterHtml?window.__counterHtml(tc,p[0],mc,true)
           :'<p class="sub">優劣勢圖示載入中…</p>';
         var cdata=window.__counterData?window.__counterData(tc,p[0]):undefined;
@@ -1353,7 +1445,7 @@ var D=window.LolData,C=window.LolCoach;
       $('lane-matchups').innerHTML=rows
         +'<div style="font-size:17px;font-weight:800;margin-top:6px">整個團隊：<span style="color:#4da3ff">我方 '+mp+'%</span> vs <span style="color:#ff6b6b">敵方 '+(100-mp)+'%</span></div>'
         +'<div class="split-bar"><i class="sb-blue" style="width:'+mp+'%"></i><i class="sb-red" style="width:'+(100-mp)+'%"></i></div>'
-        +'<p class="sub" style="margin:2px 0">團隊勝率依各路 OP.GG 對線數據加權（已計 '+team.known+'/5 路，其中 OP.GG '+team.opggLanes+' 路；缺數據的路以估算或中立計，見各路標示）。優劣勢圖示來源 OP.GG，滑鼠移到圖示看名稱與對線勝率。</p>';
+        +'<p class="sub" style="margin:2px 0">團隊勝率依各路 OP.GG 對線數據加權（已計 '+team.known+'/5 路，其中 OP.GG '+team.opggLanes+' 路；缺數據的路以估算或中立計，見各路標示）。優劣勢圖示來源 OP.GG，滑鼠移到圖示看名稱與對線勝率。對方未選的路顯示版本強勢推薦（候選編輯精選，Tier／勝率 OP.GG 真實數據）。</p>';
     }).catch(function(){ panel.style.display='none'; });
   }
   window.__laneCounterRefresh=refresh;
@@ -1642,8 +1734,8 @@ var D=window.LolData,C=window.LolCoach;
     $('set-export').addEventListener('click',function(){
       var store={}; for(var i=0;i<localStorage.length;i++){
         var k=localStorage.key(i); store[k]=localStorage.getItem(k); }
-      download('lol-coach-settings-2026-12-16-62.json',
-        JSON.stringify(T.exportSettings(store,'2026-12-16-62'),null,2));
+      download('lol-coach-settings-2026-12-16-63.json',
+        JSON.stringify(T.exportSettings(store,'2026-12-16-63'),null,2));
       $('set-msg').textContent='已匯出（不含 token/密碼類欄位）';
     });
     $('set-import').addEventListener('change',function(){
@@ -1828,7 +1920,7 @@ var D=window.LolData,C=window.LolCoach;
     var T=window.LolTools;
     var p=document.createElement('div'); p.className='card'; p.id='tools-v24';
     p.innerHTML='<h3>工具箱擴充（v24）</h3>'
-      +'<p class="sub">版本 UI 2026-12-16-62・更新來源：GitHub 白名單 repo＋簽核欄位＋SHA-256 雜湊，三者不符不更新。</p>'
+      +'<p class="sub">版本 UI 2026-12-16-63・更新來源：GitHub 白名單 repo＋簽核欄位＋SHA-256 雜湊，三者不符不更新。</p>'
       +'<div id="storage-summary" class="sub"></div>'
       +'<h4>連線診斷</h4><button class="btn" id="conn-diag">檢查核心與客戶端</button> '
       +'<span id="conn-diag-out" class="sub"></span>'
@@ -1954,7 +2046,7 @@ var D=window.LolData,C=window.LolCoach;
       var root=document.createElement('div'); root.id='opgg-aux-root';
       root.style.cssText='max-width:560px;margin:16px auto;padding:0 12px';
       root.innerHTML='<h2 style="margin:8px 0">OP.GG 輔助視窗</h2>'
-        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-16-62）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
+        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-16-63）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
       document.body.appendChild(root);
       cp=root;
     } else if(auxMode){ cp=document.getElementById('opgg-aux-root'); }

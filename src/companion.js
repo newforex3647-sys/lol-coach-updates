@@ -335,6 +335,45 @@
     middle:['阿璃','犽宿','奧莉安娜'], bottom:['吉茵珂絲','凱莎','伊澤瑞爾'],
     utility:['瑟雷西','露璐','納帝魯斯'] };
   function lanePicks(position){ return LANE_PICKS[position] || LANE_PICKS.bottom; }
+  // v63 strong-pick candidates per lane (editorial candidate pool only;
+  // Tier / win rate shown in UI come from real OP.GG data, never invented).
+  var STRONG_CANDIDATES = {
+    top:['達瑞斯','菲歐拉','賈克斯','藍寶'],
+    jungle:['李星','菲艾','卡力斯','夜曲'],
+    middle:['阿璃','犽宿','奧莉安娜','雷茲'],
+    bottom:['吉茵珂絲','凱莎','伊澤瑞爾','汎'],
+    utility:['瑟雷西','露璐','納帝魯斯','妮可'] };
+  function strongCandidates(position){
+    return (STRONG_CANDIDATES[position] || STRONG_CANDIDATES.bottom).slice(); }
+  // Rank candidates by OP.GG tier (OP best) then win rate then pick rate.
+  // candidates: [{name,id}]; dataById: id -> OP.GG record or null/undefined
+  // (undefined = still loading, null/false = unavailable). Excluded names
+  // (banned / already picked) are dropped. Missing data stays null.
+  function rankStrongPicks(candidates, dataById, excludedNames){
+    var excluded = excludedNames || [];
+    function tierRank(t){
+      if(t==='OP') return 0;
+      var n=Number(t); return (n>=1&&n<=5)?n:9; }
+    var rows=(candidates||[]).filter(function(c){
+      return c && excluded.indexOf(c.name)<0; }).map(function(c,i){
+      var d=dataById?dataById[c.id]:undefined;
+      var ok=!!(d&&d.ok);
+      return { name:c.name, id:c.id, order:i,
+        tier:ok?(d.tier||null):null,
+        winRate:ok&&d.winRate!=null?d.winRate:null,
+        pickRate:ok&&d.pickRate!=null?d.pickRate:null,
+        patch:ok?(d.patch||null):null,
+        fetchedAt:ok?(d.fetchedAt||null):null,
+        loading:d===undefined, hasData:ok }; });
+    rows.sort(function(a,b){
+      var t=tierRank(a.tier)-tierRank(b.tier); if(t) return t;
+      var aw=a.winRate==null?-1:a.winRate, bw=b.winRate==null?-1:b.winRate;
+      if(bw!==aw) return bw-aw;
+      var ap=a.pickRate==null?-1:a.pickRate, bp=b.pickRate==null?-1:b.pickRate;
+      if(bp!==ap) return bp-ap;
+      return a.order-b.order; });
+    return rows;
+  }
   // Heuristic lane inference for enemy picks (role tags), labeled estimate.
   var ADC_NAMES = ['史毛德','吉茵珂絲','凱莎','伊澤瑞爾','艾希','好運姐','燼','路西恩','崔絲塔娜','汎','克黎思妲','亞菲利歐','法洛士','希格斯','寇格魔','圖奇','剎雅','澤麗','達瑞文','尼菈','史麥拉','凱特琳','希維爾','寇奇','尤娜拉'];
   // Common lane by champion (heuristic, labelled 推測 in UI).
@@ -441,7 +480,8 @@
   var api = { snapshot:snapshot, commentary:commentary, answerLive:answerLive,
     inferEnemyLane:inferEnemyLane, assignEnemyLanes:assignEnemyLanes, compScore:compScore,
     champSelectLaneWin:champSelectLaneWin, teamWinFromLanes:teamWinFromLanes,
-    lanePicks:lanePicks,
+    lanePicks:lanePicks, strongCandidates:strongCandidates,
+    rankStrongPicks:rankStrongPicks,
     matchupAdvice:matchupAdvice,
     guideFor:guideFor,
     presetFor:presetFor,
