@@ -987,7 +987,7 @@ window.__speakBroadcast=function(text,force){
       ?'<img src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/profileicon/'+me.profileIconId+'.png" width="36" height="36" style="border-radius:50%;vertical-align:middle;margin-right:6px">':'';
     var champIcon='';
     if(SNAP){ var cc=SNAP.champions.find(function(x){return x.name===p.champion;});
-      if(cc) champIcon='<img class="ingame-champ-icon" src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/'+cc.id+'.png" width="80" height="80" style="width:80px;height:80px;border-radius:10px;vertical-align:middle">'; }
+      if(cc) champIcon='<img class="ingame-champ-icon" src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/'+cc.id+'.png" width="64" height="64" style="width:64px;height:64px;border-radius:10px;vertical-align:middle">'; }
     // v58: rank / item value / recent win-rate on ONE meta line under
     // the 80px portrait (was three stacked lines; support row was cut).
     var meta=[];
@@ -1169,7 +1169,7 @@ window.__speakBroadcast=function(text,force){
       var label=(c?c.name:x.name)+'｜對方對線勝率 '+x.winRate+'%（'+x.games+' 場）';
       if(!c) return '<span class="counter-icon '+cls+'" title="'+esc(label)+'" aria-label="'+esc(label)+'">'+esc(String(x.name).slice(0,2))+'</span>';
       return '<span class="counter-icon '+cls+'" title="'+esc(label)+'" aria-label="'+esc(label)+'">'
-        +'<img src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/'+c.id+'.png" alt="'+esc(c.name)+'" width="56" height="56"></span>';
+        +'<img src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/'+c.id+'.png" alt="'+esc(c.name)+'" width="48" height="48"></span>';
     }).join('');
   }
   function counterBoard(d,enemyChamp){
@@ -1309,7 +1309,7 @@ var D=window.LolData,C=window.LolCoach;
       // glance without hunting for text (Duke 2026/12/16).
       function champIcon(c,side){
         if(!c) return '<span class="lane-champ-icon lane-champ-empty" title="尚未選角" aria-label="尚未選角">?</span>';
-        return '<img class="lane-champ-icon '+side+'" width="96" height="96" style="width:96px;height:96px" src="'+esc(c.icon||'')+'" alt="'+esc(c.name)+'" title="'+esc(c.name)+'" loading="lazy" onerror="this.style.display=\'none\'">';
+        return '<img class="lane-champ-icon '+side+'" width="80" height="80" style="width:80px;height:80px" src="'+esc(c.icon||'')+'" alt="'+esc(c.name)+'" title="'+esc(c.name)+'" loading="lazy" onerror="this.style.display=\'none\'">';
       }
       function laneSide(c,side,fallback){
         var name='<span class="lane-champ-name">'+esc(c?c.name:fallback)+'</span>';
@@ -1642,8 +1642,8 @@ var D=window.LolData,C=window.LolCoach;
     $('set-export').addEventListener('click',function(){
       var store={}; for(var i=0;i<localStorage.length;i++){
         var k=localStorage.key(i); store[k]=localStorage.getItem(k); }
-      download('lol-coach-settings-2026-12-16-60.json',
-        JSON.stringify(T.exportSettings(store,'2026-12-16-60'),null,2));
+      download('lol-coach-settings-2026-12-16-61.json',
+        JSON.stringify(T.exportSettings(store,'2026-12-16-61'),null,2));
       $('set-msg').textContent='已匯出（不含 token/密碼類欄位）';
     });
     $('set-import').addEventListener('change',function(){
@@ -1828,7 +1828,7 @@ var D=window.LolData,C=window.LolCoach;
     var T=window.LolTools;
     var p=document.createElement('div'); p.className='card'; p.id='tools-v24';
     p.innerHTML='<h3>工具箱擴充（v24）</h3>'
-      +'<p class="sub">版本 UI 2026-12-16-60・更新來源：GitHub 白名單 repo＋簽核欄位＋SHA-256 雜湊，三者不符不更新。</p>'
+      +'<p class="sub">版本 UI 2026-12-16-61・更新來源：GitHub 白名單 repo＋簽核欄位＋SHA-256 雜湊，三者不符不更新。</p>'
       +'<div id="storage-summary" class="sub"></div>'
       +'<h4>連線診斷</h4><button class="btn" id="conn-diag">檢查核心與客戶端</button> '
       +'<span id="conn-diag-out" class="sub"></span>'
@@ -1954,7 +1954,7 @@ var D=window.LolData,C=window.LolCoach;
       var root=document.createElement('div'); root.id='opgg-aux-root';
       root.style.cssText='max-width:560px;margin:16px auto;padding:0 12px';
       root.innerHTML='<h2 style="margin:8px 0">OP.GG 輔助視窗</h2>'
-        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-16-60）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
+        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-16-61）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
       document.body.appendChild(root);
       cp=root;
     } else if(auxMode){ cp=document.getElementById('opgg-aux-root'); }

@@ -321,3 +321,14 @@ main{margin-left:auto!important;margin-right:auto!important}
 .lane-portrait{display:flex;justify-content:center;align-items:center;width:100%}
 .lane-portrait img.lane-champ-icon{display:block;margin:0 auto}
 .lane-champ-name{text-align:center;max-width:100%}
+
+/* v61 portraits a bit smaller (Duke): in-game 64px, lane 80px, counter 48px. Centered layout unchanged. */
+.lane-champ-icon{width:80px;height:80px}
+.ingame-champ-icon{width:64px;height:64px}
+.counter-icon{width:52px;height:52px}
+.counter-icon img{width:48px;height:48px}
+#ingame-cards img.ingame-champ-icon,img.ingame-champ-icon{width:64px!important;height:64px!important;min-width:64px;min-height:64px}
+#lane-matchups img.lane-champ-icon,img.lane-champ-icon{width:80px!important;height:80px!important;min-width:80px;min-height:80px}
+.counter-icon img{width:48px!important;height:48px!important}
+.ingame-champ-empty{width:64px;height:64px}
+.lane-champ-empty{width:80px;height:80px}
