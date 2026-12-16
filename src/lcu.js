@@ -47,7 +47,66 @@
     return { tier: solo.tier || 'UNRANKED', division: solo.division || '',
       lp: solo.leaguePoints || 0, wins: solo.wins || 0, losses: solo.losses || 0 };
   }
+
+  // v70 multi-mode support. Concept reference only (Akari shows the
+  // queue/mode and adapts champ select per mode, e.g. ARAM bench;
+  // OP.GG keeps stats per mode) — no code copied. Detection uses
+  // only data already exposed: lobby gameConfig (queueId/mapId/
+  // gameMode) before the game and Live Client gameData in game.
+  var QUEUE_MODES = {
+    420:['ranked-solo','積分單雙'], 440:['ranked-flex','積分彈性'],
+    400:['normal','一般對戰（選角）'], 430:['normal','一般對戰（盲選）'],
+    450:['aram','隨機單中 ARAM'], 1700:['arena','競技場大亂鬥'],
+    1090:['tft','戰棋 TFT'], 1100:['tft','戰棋 TFT 積分'],
+    1110:['tft','戰棋 TFT'], 1120:['tft','戰棋 TFT'],
+    1130:['tft','戰棋 TFT'], 1140:['tft','戰棋 TFT'],
+    1160:['tft','戰棋 TFT 雙人'], 1170:['tft','戰棋 TFT'],
+    1900:['urf','阿福快打 URF'], 900:['urf','隨機阿福快打'],
+    1020:['rotating','限時模式'], 1300:['rotating','限時模式'],
+    1400:['rotating','限時模式'], 0:['custom','自訂對戰'],
+    830:['bot','人機對戰'], 840:['bot','人機對戰'], 850:['bot','人機對戰'],
+    3100:['custom','自訂對戰']
+  };
+  var GAMEMODE_MODES = {
+    CLASSIC:['sr','召喚峽谷'], ARAM:['aram','隨機單中 ARAM'],
+    CHERRY:['arena','競技場大亂鬥'], TFT:['tft','戰棋 TFT'],
+    URF:['urf','阿福快打 URF'], ARURF:['urf','隨機阿福快打'],
+    ONEFORALL:['rotating','限時模式'], NEXUSBLITZ:['rotating','限時模式'],
+    ULTBOOK:['rotating','限時模式'], PRACTICETOOL:['custom','練習模式'],
+    TUTORIAL:['custom','教學模式']
+  };
+  var MAP_MODES = { 11:['sr','召喚峽谷'], 12:['aram','隨機單中 ARAM'],
+    30:['arena','競技場大亂鬥'], 22:['tft','戰棋 TFT'] };
+  function modeFeatures(id) {
+    var sr = ['ranked-solo','ranked-flex','normal','bot','custom','sr'].indexOf(id) >= 0;
+    return { lanes: sr, objectives: sr, counters: sr,
+      bench: id === 'aram', tft: id === 'tft',
+      teamPairs: id !== 'tft' };
+  }
+  function detectMode(input) {
+    var cfg = (input && input.gameConfig) || {};
+    var gd = (input && input.gameData) || {};
+    var queueId = input && (input.queueId != null ? input.queueId : cfg.queueId);
+    var gameMode = (input && input.gameMode) || cfg.gameMode || gd.gameMode;
+    var mapId = input && (input.mapId != null ? input.mapId
+      : (cfg.mapId != null ? cfg.mapId : gd.mapNumber));
+    var hit = null, source = null;
+    if (queueId != null && QUEUE_MODES[queueId]) {
+      hit = QUEUE_MODES[queueId]; source = 'queueId';
+    } else if (gameMode && GAMEMODE_MODES[String(gameMode).toUpperCase()]) {
+      hit = GAMEMODE_MODES[String(gameMode).toUpperCase()]; source = 'gameMode';
+    } else if (mapId != null && MAP_MODES[mapId]) {
+      hit = MAP_MODES[mapId]; source = 'mapId';
+    }
+    if (!hit) return { id:'unknown', label:'模式未確認', known:false,
+      queueId: queueId != null ? queueId : null,
+      features: modeFeatures('sr') };
+    return { id: hit[0], label: hit[1], known:true, source: source,
+      queueId: queueId != null ? queueId : null,
+      features: modeFeatures(hit[0]) };
+  }
   var api = { HELPER:HELPER, PHASE_LABELS:PHASE_LABELS, get:get,
+    detectMode:detectMode,
     normalizeMatches:normalizeMatches, rankedSummary:rankedSummary };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.LolLcu = api;

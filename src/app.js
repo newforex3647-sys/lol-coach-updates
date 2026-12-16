@@ -340,6 +340,9 @@ window.__speakBroadcast=function(text,force){
       voiceTimer=setInterval(function(){
         window.LolLcu.get('/live').then(function(live){
           if(!live||!live.gameData) return;
+          // v70: dragon/herald/baron + CS pace are SR-only.
+          if(window.LolLcu.detectMode
+             &&!window.LolLcu.detectMode(live).features.objectives) return;
           var t=live.gameData.gameTime, events=(live.events&&live.events.Events)||[];
           window.LolReminders.dueReminders(t,events).forEach(function(r){
             if(!spoken[r.id]){ var out=speak(r.text);
@@ -499,13 +502,18 @@ window.__speakBroadcast=function(text,force){
     window.LolLcu.get('/status').then(function(st){
       if(st.connected&&st.phase){
         var phase=window.LolLcu.PHASE_LABELS[st.phase]||st.phase;
-        $('hero-status').textContent='已連上 LOL · 目前：'+phase;
+        $('hero-status').textContent='已連上 LOL · 目前：'+phase
+          +(window.__gameMode&&window.__gameMode.known?' · '+window.__gameMode.label:'');
         // v69: phase lives only in hero-status; badge keeps account
         // name only, so the same status is not shown twice.
         var badge=$('conn-badge');
         if(badge){ var nm=(badge.textContent.match(/已連接客戶端 · ([^·]+)/)||[])[1];
           if(nm) badge.textContent='已連接客戶端 · '+nm.trim(); }
-        $('hero-sub').textContent=st.phase==='ChampSelect'?'下方即時顯示雙方陣容與對位。'
+        var md=window.__gameMode;
+        $('hero-sub').textContent=(md&&md.known&&!md.features.lanes)
+          ?(md.features.tft?'戰棋模式：顯示基本資訊，棋盤/羈絆專屬數據目前未支援。'
+            :'此模式無分路：顯示雙方陣容與裝備價值，不顯示分路對位/目標物提醒。')
+          :st.phase==='ChampSelect'?'下方即時顯示雙方陣容與對位。'
           :st.phase==='InProgress'?'下方即時顯示十人資訊與對位勝率。'
           :(st.phase==='Matchmaking'||st.phase==='ReadyCheck')
             ?'排到時'+($('tg-accept')&&$('tg-accept').checked?'會自動接受。':'記得按接受（自動接受未開）。')
@@ -522,6 +530,57 @@ window.__speakBroadcast=function(text,force){
   check(); setInterval(function(){ check(); window.__syncQuickBar(); }, 3000);
 })();
 
+
+
+// Multi-mode detection (v70): ranked/normal (SR), ARAM, Arena,
+// TFT, URF/rotating, custom. Lobby gameConfig before the game,
+// Live Client gameData in game; last known mode persists so champ
+// select keeps the label even if the lobby payload disappears.
+// Inapplicable SR features (lanes/counters/objectives) are hidden
+// or labelled, never faked for other modes.
+(function(){
+  var home=$('page-home'); if(!home||!window.LolLcu||!window.LolLcu.detectMode) return;
+  var panel=document.createElement('div');
+  panel.className='card'; panel.id='mode-panel'; panel.style.display='none';
+  panel.style.marginBottom='14px';
+  home.insertBefore(panel, home.firstChild.nextSibling);
+  try{ var saved=JSON.parse(localStorage.getItem('lastGameMode')||'null');
+    if(saved&&saved.known) window.__gameMode=saved; }catch(e){}
+  function note(m){
+    if(m.features.tft) return '戰棋基本資訊：模式與階段如上；棋盤、羈絆、商店機率等戰棋專屬數據目前未支援，不編造。自動接受仍可用。';
+    if(m.id==='aram') return '隨機單中：無分路、無小龍/巴龍，選角顯示雙方陣容與備選席，遊戲中顯示十人裝備價值差距。';
+    if(m.id==='arena') return '競技場：無分路與目標物，顯示參賽者與裝備價值；分路對位與 OP.GG 克制不適用。';
+    if(!m.features.lanes) return '此模式無分路：分路對位、OP.GG 克制與目標物提醒不適用，已隱藏。';
+    return '召喚峽谷模式：分路對位、優劣勢與目標物提醒照常。';
+  }
+  function render(phase){
+    var m=window.__gameMode;
+    if(!m||!m.known){ panel.style.display='none'; return; }
+    panel.style.display='block';
+    panel.innerHTML='<h3 style="margin:0">模式：'+esc(m.label)
+      +' <span class="sub">（'+esc(window.LolLcu.PHASE_LABELS[phase]||phase||'')+'）</span></h3>'
+      +'<p class="sub" style="margin:4px 0 0">'+esc(note(m))+'</p>';
+  }
+  function setMode(m){
+    if(m&&m.known){ window.__gameMode=m;
+      try{ localStorage.setItem('lastGameMode',JSON.stringify(m)); }catch(e){} }
+  }
+  function tick(){
+    window.LolLcu.get('/status').then(function(st){
+      var phase=st&&st.connected?st.phase:null;
+      if(phase==='InProgress'||phase==='GameStart'){
+        window.LolLcu.get('/live').then(function(live){
+          setMode(window.LolLcu.detectMode(live)); render(phase);
+        }).catch(function(){ render(phase); });
+      } else if(phase){
+        window.LolLcu.get('/lobby').then(function(lobby){
+          setMode(window.LolLcu.detectMode(lobby)); render(phase);
+        }).catch(function(){ render(phase); });
+      } else panel.style.display='none';
+    }).catch(function(){ panel.style.display='none'; });
+  }
+  tick(); setInterval(tick,3000);
+})();
 
 // Lobby / queue panel (v69): last-game result card, rank + recent
 // form filling the between-games blank, queue timer, and this
@@ -556,7 +615,7 @@ window.__speakBroadcast=function(text,force){
   function render(phase){
     var queueing=(phase==='Matchmaking'||phase==='ReadyCheck');
     var head=queueing
-      ?'<h3>排隊中 · 已等 <span id="queue-timer">'+fmtWait(Date.now()-queueStart)+'</span></h3>'
+      ?'<h3>排隊中'+(window.__gameMode&&window.__gameMode.known?' · '+esc(window.__gameMode.label):'')+' · 已等 <span id="queue-timer">'+fmtWait(Date.now()-queueStart)+'</span></h3>'
       :'<h3>上一場與近期狀態</h3>';
     var body;
     if(!data){
@@ -698,7 +757,8 @@ window.__speakBroadcast=function(text,force){
        +'<h3 style="color:#ff6b6b">敵方英雄</h3><p>'
        +((s.theirTeam||[]).filter(function(p){return p.championId;})
          .map(function(p){
-           var lane=window.LolCompanion.inferEnemyLane(p.championName);
+           var lane=(!window.__gameMode||window.__gameMode.features.lanes)
+             ?window.LolCompanion.inferEnemyLane(p.championName):null;
            var tag=lane?'（推測'+({top:'上路',jungle:'打野',middle:'中路',bottom:'下路 AD',utility:'輔助'}[lane]||lane)+'）':'';
            return esc(p.championName)+tag;}).join('、')||'尚未選出')+'</p>'
        +'<p class="sub">各路與團隊勝率在首頁最上方「選角比對分析」（OP.GG 對線數據加權）。</p>'
@@ -1028,6 +1088,8 @@ window.__speakBroadcast=function(text,force){
       timer=setInterval(function(){
         window.LolLcu.get('/live').then(function(live){
           if(!live||!live.gameData) return;
+          if(window.LolLcu.detectMode
+             &&!window.LolLcu.detectMode(live).features.lanes) return;
           var mins=live.gameData.gameTime/60;
           if(mins<1||mins>20) return; // laning phase only
           window.__speakBroadcast(phrases[i++%phrases.length]);
@@ -1090,6 +1152,10 @@ window.__speakBroadcast=function(text,force){
   var appliedFor=null;
   setInterval(function(){
     if(!$('tg-loadout').checked) return;
+    if(window.__gameMode&&window.__gameMode.known
+       &&!window.__gameMode.features.lanes){
+      $('loadout-status').textContent='此模式（'+window.__gameMode.label+'）不自動套用召喚峽谷符文/技能預設。';
+      return; }
     window.LolLcu.get('/champ-select').then(function(session){
       var byKey={}; if(SNAP)SNAP.champions.forEach(function(c){byKey[String(c.key)]=c;});
       var s=window.LolCompanion.champSelectSummary(session,byKey);
@@ -1168,6 +1234,8 @@ window.__speakBroadcast=function(text,force){
       window.LolCompanion.attachGameIdentities(t, gamePlayers, byKey);
       if(live.gameData) window.__gameTime=live.gameData.gameTime;
       if(live.activePlayer) window.__myName=live.activePlayer.riotIdGameName||live.activePlayer.summonerName;
+      if(window.__gameMode&&window.__gameMode.features.tft){
+        panel.style.display='none'; return; }
       if(!t.order.length&&!t.chaos.length){ panel.style.display='none'; return; }
       panel.style.display='block';
       var an=window.LolCompanion.teamAnalysis(t, live.gameData&&live.gameData.gameTime);
@@ -1176,7 +1244,9 @@ window.__speakBroadcast=function(text,force){
         +'<div class="split-bar"><i class="sb-blue" style="width:'+an.orderWin+'%"></i><i class="sb-red" style="width:'+an.chaosWin+'%"></i></div>'
         +t.order.map(function(p,i){
             var q=t.chaos[i]||{};
-            var LANES=['上路','打野','中路','下路','輔助']; var laneLabel=LANES[i]||'';
+            var LANES=['上路','打野','中路','下路','輔助'];
+            var laneLabel=(!window.__gameMode||window.__gameMode.features.lanes)
+              ?(LANES[i]||''):('對位 '+(i+1));
             var win=window.LolCompanion.laneWinRate(p,q);
             var myLane=!!(window.__myName&&(p.name===window.__myName||q.name===window.__myName));
             return '<div class="ingame-row'+(myLane?' ingame-row-me':'')+'">'
@@ -1600,6 +1670,31 @@ var D=window.LolData,C=window.LolCoach;
       panel.style.display='block';
       var cd=$('lane-countdown');
       if(cd) cd.textContent='· 選角中，剩餘約 '+s.timeLeft+' 秒';
+      // v70: non-SR modes have no lanes/counters — show both teams
+      // (and the ARAM bench) instead of five fake lane rows.
+      var md=window.__gameMode;
+      if(md&&md.known&&!md.features.lanes){
+        function teamHtml(list,title,color){
+          return '<div><h3 style="color:'+color+';margin:6px 0">'+title+'</h3>'
+            +(list.filter(function(x){return x.championId;}).map(function(x){
+              var c=byKey[String(x.championId)];
+              return '<span style="display:inline-block;text-align:center;margin:4px">'
+                +(c?'<img width="56" height="56" style="border-radius:10px" src="'+esc(c.icon||'')+'" alt="'+esc(c.name)+'" onerror="this.remove()">':'')
+                +'<br><span class="sub">'+esc(x.championName)+(x.isMe?'（你）':'')+'</span></span>';
+            }).join('')||'<p class="sub">尚未選出</p>')+'</div>';
+        }
+        var bench=(session&&session.benchChampions)||[];
+        var benchHtml=(md.features.bench&&bench.length)
+          ?'<h3 style="margin:8px 0 2px">備選席（可交換）</h3><p>'
+            +bench.map(function(b){ var c=byKey[String(b.championId)];
+              return esc(c?c.name:('英雄 '+b.championId)); }).join('、')+'</p>'
+          :(md.features.bench?'<p class="sub">備選席目前無英雄（或讀不到）。</p>':'');
+        $('lane-matchups').innerHTML='<p class="sub">'+esc(md.label)
+          +'：無分路對位與 OP.GG 克制，以下為雙方陣容。</p>'
+          +teamHtml(s.myTeam,'我方','#4da3ff')
+          +teamHtml(s.theirTeam||[],'敵方','#ff6b6b')+benchHtml;
+        return;
+      }
       var assigned=window.LolCompanion.assignEnemyLanes(s.theirTeam||[]);
       // Champion portrait next to the name so a pick is recognized at a
       // glance without hunting for text (Duke 2026/12/16).
@@ -1973,8 +2068,8 @@ var D=window.LolData,C=window.LolCoach;
     $('set-export').addEventListener('click',function(){
       var store={}; for(var i=0;i<localStorage.length;i++){
         var k=localStorage.key(i); store[k]=localStorage.getItem(k); }
-      download('lol-coach-settings-2026-12-16-69.json',
-        JSON.stringify(T.exportSettings(store,'2026-12-16-69'),null,2));
+      download('lol-coach-settings-2026-12-16-70.json',
+        JSON.stringify(T.exportSettings(store,'2026-12-16-70'),null,2));
       $('set-msg').textContent='已匯出（不含密碼類資料）';
     });
     $('set-import').addEventListener('change',function(){
@@ -2287,7 +2382,7 @@ var D=window.LolData,C=window.LolCoach;
       var root=document.createElement('div'); root.id='opgg-aux-root';
       root.style.cssText='max-width:560px;margin:16px auto;padding:0 12px';
       root.innerHTML='<h2 style="margin:8px 0">OP.GG 輔助視窗</h2>'
-        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-16-69）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
+        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-16-70）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
       document.body.appendChild(root);
       cp=root;
     } else if(auxMode){ cp=document.getElementById('opgg-aux-root'); }
