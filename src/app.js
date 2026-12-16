@@ -445,24 +445,37 @@ window.__speakBroadcast=function(text,force){
   var hero=document.createElement('div');
   hero.innerHTML='<div class="card"><div class="status-hero" id="hero-status">正在檢查 LOL 連線…</div>'
    +'<div class="sub" id="hero-sub">先開啟 LOL 並登入，這裡會自動顯示你的帳號。</div></div>'
-   +'<div class="quick">'
-   +'<button id="q-accept">自動接受對局<small>排到遊戲自動按接受，不用守著</small></button>'
-   +'<div class="card" style="display:flex;align-items:center;gap:12px"><span style="font-weight:700">接受延遲</span><select id="home-delay" style="font-size:17px;padding:10px">'
+   +'<div class="quick quick-bar">'
+   +'<button id="q-accept"><span class="q-dot" aria-hidden="true"></span>自動接受<span class="q-state">關</span></button>'
+   +'<div class="card q-delay"><span style="font-weight:700">延遲</span><select id="home-delay">'
    +[0,1,2,3,5,7,10].map(function(n){return '<option value="'+n+'">'+n+' 秒</option>';}).join('')
-   +'</select><span class="sub">排到後等幾秒才自動同意（0–10）</span></div>'
-   +'<button id="q-voice">遊戲語音提醒<small>小龍、巴龍刷新前出聲提醒</small></button>'
-   +'<button id="q-companion">陪玩教練<small>遊戲中講評，陪你打完一場</small></button>'
+   +'</select></div>'
+   +'<button id="q-voice"><span class="q-dot" aria-hidden="true"></span>語音提醒<span class="q-state">關</span></button>'
+   +'<button id="q-companion"><span class="q-dot" aria-hidden="true"></span>陪玩教練<span class="q-state">關</span></button>'
    +'</div>';
   home.insertBefore(hero, home.firstChild);
+  function syncQuick(btnId, toggleId){
+    var b=$(btnId), t=$(toggleId); if(!b) return;
+    var on=!!(t&&t.checked);
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on?'true':'false');
+    var st=b.querySelector('.q-state'); if(st) st.textContent=on?'開':'關';
+  }
   function wire(btnId, toggleId){
     var b=$(btnId); if(!b) return;
     b.addEventListener('click',function(){
       var t=$(toggleId);
       if(t){ t.checked=!t.checked; t.dispatchEvent(new Event('change')); }
-      b.classList.toggle('on', !!(t&&t.checked));
-      b.firstChild.textContent=(t&&t.checked?'已開啟：':'')+b.firstChild.textContent.replace('已開啟：','');
+      syncQuick(btnId, toggleId);
     });
+    var t=$(toggleId);
+    if(t) t.addEventListener('change',function(){ syncQuick(btnId, toggleId); });
+    syncQuick(btnId, toggleId);
   }
+  window.__syncQuickBar=function(){
+    syncQuick('q-accept','tg-accept'); syncQuick('q-voice','tg-voice');
+    syncQuick('q-companion','tg-companion');
+  };
   wire('q-accept','tg-accept');
   var hd=$('home-delay');
   if(hd){
@@ -494,7 +507,7 @@ window.__speakBroadcast=function(text,force){
       $('hero-sub').textContent='請確認 start-coach.bat 的黑色視窗還開著，並已登入 LOL。';
     });
   }
-  check(); setInterval(check, 3000);
+  check(); setInterval(function(){ check(); window.__syncQuickBar(); }, 3000);
 })();
 
 
@@ -999,7 +1012,10 @@ window.__speakBroadcast=function(text,force){
     // as two neat centred lines UNDER it (was icon+name on one row,
     // so icon x shifted with name length — looked crooked).
     if(!champIcon) champIcon='<span class="ingame-champ-empty" title="英雄圖示讀不到">?</span>';
-    return '<div class="card ingame-card"><div class="ingame-portrait">'+champIcon+'</div>'
+    var isMe=!!(window.__myName&&p.name===window.__myName);
+    return '<div class="card ingame-card'+(isMe?' ingame-me':'')+'">'
+     +(isMe?'<span class="ingame-me-badge">你</span>':'')
+     +'<div class="ingame-portrait">'+champIcon+'</div>'
      +'<div class="ingame-name">'+esc(p.name)+' · '+esc(p.champion)+'</div>'
      +'<div class="ingame-meta">'+meta.join(' · ')+'</div>'
      +'</div>';
@@ -1019,15 +1035,16 @@ window.__speakBroadcast=function(text,force){
       panel.style.display='block';
       var an=window.LolCompanion.teamAnalysis(t, live.gameData&&live.gameData.gameTime);
       $('ingame-cards').innerHTML='<div class="ingame-team"><span>團隊經濟差 <span style="color:'+(an.goldDiff>=0?'#4da3ff':'#ff6b6b')+'">'+(an.goldDiff>=0?'藍隊 +':'紅隊 +')+Math.abs(an.goldDiff)+'</span> <span class="sub">藍 '+an.orderGold+' vs 紅 '+an.chaosGold+'</span></span>'
-        +'<span class="ingame-team-win">團戰勝率估算：<span style="color:#4da3ff">藍隊 '+an.orderWin+'%</span> vs <span style="color:#ff6b6b">紅隊 '+an.chaosWin+'%</span></span></div>'
+        +'<span class="ingame-team-win">團戰勝率估算：<span class="'+(an.orderWin>an.chaosWin?'win-lead-blue':an.orderWin<an.chaosWin?'win-trail':'win-even')+'">藍隊 '+an.orderWin+'%</span> vs <span class="'+(an.chaosWin>an.orderWin?'win-lead-red':an.chaosWin<an.orderWin?'win-trail':'win-even')+'">紅隊 '+an.chaosWin+'%</span></span></div>'
         +'<div class="split-bar"><i class="sb-blue" style="width:'+an.orderWin+'%"></i><i class="sb-red" style="width:'+an.chaosWin+'%"></i></div>'
         +t.order.map(function(p,i){
             var q=t.chaos[i]||{};
             var LANES=['上路','打野','中路','下路','輔助']; var laneLabel=LANES[i]||'';
             var win=window.LolCompanion.laneWinRate(p,q);
-            return '<div class="ingame-row">'
+            var myLane=!!(window.__myName&&(p.name===window.__myName||q.name===window.__myName));
+            return '<div class="ingame-row'+(myLane?' ingame-row-me':'')+'">'
               +card(p)
-              +'<div class="ingame-center"><div class="ingame-lane">'+laneLabel+'</div><div class="ingame-win">'+win+'% : '+(100-win)+'%</div><div class="ingame-label">目前裝備價值</div><div class="ingame-values"><span style="color:#4da3ff">'+(p.itemValue||0)+'</span> <span class="ingame-vs">vs</span> <span style="color:#ff6b6b">'+(q.itemValue||0)+'</span></div></div>'
+              +'<div class="ingame-center"><div class="ingame-lane">'+laneLabel+(myLane?' · 你':'')+'</div><div class="ingame-win"><span class="'+(win>50?'win-lead-blue':win<50?'win-trail':'win-even')+'">'+win+'%</span><span class="win-colon"> : </span><span class="'+(win<50?'win-lead-red':win>50?'win-trail':'win-even')+'">'+(100-win)+'%</span></div><div class="ingame-label">目前裝備價值</div><div class="ingame-values"><span style="color:#4da3ff">'+(p.itemValue||0)+'</span> <span class="ingame-vs">vs</span> <span style="color:#ff6b6b">'+(q.itemValue||0)+'</span></div></div>'
               +(q.name?card(q):'<div class="card">—</div>')+'</div>';
           }).join('');
       // Enemy respawn reminder (visible Live Client info)
@@ -1741,8 +1758,8 @@ var D=window.LolData,C=window.LolCoach;
     $('set-export').addEventListener('click',function(){
       var store={}; for(var i=0;i<localStorage.length;i++){
         var k=localStorage.key(i); store[k]=localStorage.getItem(k); }
-      download('lol-coach-settings-2026-12-16-64.json',
-        JSON.stringify(T.exportSettings(store,'2026-12-16-64'),null,2));
+      download('lol-coach-settings-2026-12-16-65.json',
+        JSON.stringify(T.exportSettings(store,'2026-12-16-65'),null,2));
       $('set-msg').textContent='已匯出（不含 token/密碼類欄位）';
     });
     $('set-import').addEventListener('change',function(){
@@ -1927,7 +1944,7 @@ var D=window.LolData,C=window.LolCoach;
     var T=window.LolTools;
     var p=document.createElement('div'); p.className='card'; p.id='tools-v24';
     p.innerHTML='<h3>工具箱擴充（v24）</h3>'
-      +'<p class="sub">版本 UI 2026-12-16-64・更新來源：GitHub 白名單 repo＋簽核欄位＋SHA-256 雜湊，三者不符不更新。</p>'
+      +'<p class="sub">版本 UI 2026-12-16-65・更新來源：GitHub 白名單 repo＋簽核欄位＋SHA-256 雜湊，三者不符不更新。</p>'
       +'<div id="storage-summary" class="sub"></div>'
       +'<h4>連線診斷</h4><button class="btn" id="conn-diag">檢查核心與客戶端</button> '
       +'<span id="conn-diag-out" class="sub"></span>'
@@ -2053,7 +2070,7 @@ var D=window.LolData,C=window.LolCoach;
       var root=document.createElement('div'); root.id='opgg-aux-root';
       root.style.cssText='max-width:560px;margin:16px auto;padding:0 12px';
       root.innerHTML='<h2 style="margin:8px 0">OP.GG 輔助視窗</h2>'
-        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-16-64）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
+        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-16-65）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
       document.body.appendChild(root);
       cp=root;
     } else if(auxMode){ cp=document.getElementById('opgg-aux-root'); }

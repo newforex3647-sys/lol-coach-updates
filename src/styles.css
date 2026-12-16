@@ -381,3 +381,37 @@ main{margin-left:auto!important;margin-right:auto!important}
 .strong-pick img{width:36px;height:36px;border:0;border-radius:6px}
 .strong-missing::after{content:"?";color:#94a3b8;font-weight:900;font-size:16px}
 .lane-portrait-missing::after{content:"?";display:inline-flex;align-items:center;justify-content:center;width:80px;height:80px;border-radius:12px;background:rgba(127,150,180,.18);color:#94a3b8;font-weight:900;font-size:28px;border:2px solid rgba(127,150,180,.45);box-sizing:border-box}
+
+/* v65 in-game tidy (Duke check + optimise): top switches collapse
+   to one compact row with a status dot + 開/關 pill; win rates
+   coloured by the leading side (blue/red, trailing muted); my own
+   lane card marked; small text contrast raised. No scoreboard
+   KDA/CS added. */
+.quick-bar{display:flex;flex-wrap:nowrap;align-items:stretch;gap:6px;margin:6px 0}
+.quick-bar button{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:7px;padding:7px 8px;font-size:14px;line-height:1.2;white-space:nowrap}
+.quick-bar .q-delay{flex:0 0 auto;display:flex;align-items:center;gap:6px;margin:0;padding:7px 10px;font-size:14px;white-space:nowrap}
+.quick-bar .q-delay select{font-size:14px;padding:3px 5px}
+.q-dot{width:10px;height:10px;border-radius:50%;background:#64748b;flex:0 0 auto}
+.quick-bar button.on .q-dot{background:#34d399;box-shadow:0 0 7px rgba(52,211,153,.9)}
+.q-state{font-size:12px;font-weight:900;padding:1px 8px;border-radius:999px;background:rgba(127,150,180,.25);color:#d7e2f0}
+.quick-bar button.on .q-state{background:#047857;color:#ecfdf5}
+@media(max-width:760px){.quick-bar{flex-wrap:wrap}.quick-bar button{flex:1 1 40%}}
+.win-lead-blue{color:#5eb0ff;font-weight:900}
+.win-lead-red{color:#ff7b7b;font-weight:900}
+.win-trail{color:#a8b8cc;font-weight:700}
+.win-even{color:#fbbf24;font-weight:900}
+.win-colon{color:#d7e2f0;font-weight:700}
+.ingame-win{color:#d7e2f0}
+.ingame-card{position:relative}
+.ingame-me{border:2px solid #fbbf24!important;box-shadow:0 0 0 1px rgba(251,191,36,.45),0 0 14px rgba(251,191,36,.22)}
+.ingame-me-badge{position:absolute;top:4px;left:6px;background:#fbbf24;color:#111;font-size:12px;font-weight:900;line-height:1.3;padding:1px 8px;border-radius:999px;z-index:1}
+.ingame-row-me .ingame-lane{color:#ffd166}
+:root{--muted:#c9d6e8}
+body.light{--muted:#2e4059}
+.sub,.ingame-meta,.counter-meta,.strong-meta,.strong-title small{color:var(--muted)}
+.ingame-label,.ingame-vs{color:#d7e2f0}
+body.light .ingame-label,body.light .ingame-vs{color:#2e4059}
+body.light .win-trail{color:#52657d}
+body.light .win-lead-blue{color:#1565c0}
+body.light .win-lead-red{color:#c62828}
+body.light .q-state{color:#2e4059}
