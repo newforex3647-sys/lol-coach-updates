@@ -459,6 +459,15 @@ window.__speakBroadcast=function(text,force){
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', on?'true':'false');
     var st=b.querySelector('.q-state'); if(st) st.textContent=on?'開':'關';
+    // v69: delay only matters when auto-accept is on; disable both
+    // delay selects (home + live page) while it is off.
+    if(btnId==='q-accept'){
+      ['home-delay','accept-delay'].forEach(function(id){
+        var sel=$(id); if(sel) sel.disabled=!on;
+      });
+      var box=home.querySelector('.q-delay');
+      if(box) box.style.opacity=on?'1':'0.45';
+    }
   }
   function wire(btnId, toggleId){
     var b=$(btnId); if(!b) return;
@@ -491,12 +500,16 @@ window.__speakBroadcast=function(text,force){
       if(st.connected&&st.phase){
         var phase=window.LolLcu.PHASE_LABELS[st.phase]||st.phase;
         $('hero-status').textContent='已連上 LOL · 目前：'+phase;
+        // v69: phase lives only in hero-status; badge keeps account
+        // name only, so the same status is not shown twice.
         var badge=$('conn-badge');
         if(badge){ var nm=(badge.textContent.match(/已連接客戶端 · ([^·]+)/)||[])[1];
-          badge.textContent='已連接客戶端 · '+(nm?nm.trim()+' · ':'')+phase; }
-        $('hero-sub').textContent=st.phase==='ChampSelect'?'選角中：下方即時顯示雙方陣容與對位。'
-          :st.phase==='InProgress'?'遊戲中：下方即時顯示十人資訊與對位勝率。'
-          :'排隊或大廳中，開關設定好即可。';
+          if(nm) badge.textContent='已連接客戶端 · '+nm.trim(); }
+        $('hero-sub').textContent=st.phase==='ChampSelect'?'下方即時顯示雙方陣容與對位。'
+          :st.phase==='InProgress'?'下方即時顯示十人資訊與對位勝率。'
+          :(st.phase==='Matchmaking'||st.phase==='ReadyCheck')
+            ?'排到時'+($('tg-accept')&&$('tg-accept').checked?'會自動接受。':'記得按接受（自動接受未開）。')
+          :'上一場、牌位與本版本改動在下方。';
       } else {
         $('hero-status').textContent='還沒連上 LOL';
         $('hero-sub').textContent='請先開啟 LOL 客戶端並登入，然後重新整理這個頁面。';
@@ -507,6 +520,109 @@ window.__speakBroadcast=function(text,force){
     });
   }
   check(); setInterval(function(){ check(); window.__syncQuickBar(); }, 3000);
+})();
+
+
+// Lobby / queue panel (v69): last-game result card, rank + recent
+// form filling the between-games blank, queue timer, and this
+// patch's champion changes. Hidden during champ select / in game
+// so it never competes with matchup info. Unreadable data is
+// labelled as such, never invented.
+(function(){
+  var home=$('page-home'); if(!home||!window.LolLcu) return;
+  var panel=document.createElement('div');
+  panel.className='card'; panel.id='lobby-panel'; panel.style.display='none';
+  panel.style.marginBottom='14px';
+  home.insertBefore(panel, home.firstChild.nextSibling);
+  // Per-patch notes: update BOTH champion and item changes every
+  // patch (Duke requirement); source Riot official, no invented rows.
+  var PATCH={ver:'26.24',
+    buff:['阿克尚','艾翁','凱能','妮可','夜曲','藍寶','雷茲','汎','希格斯'],
+    nerf:['貝爾薇絲','達瑞斯','艾克','凱莎','雷歐娜','悟空','剎雅'],
+    items:['冰脈護手（變強）：技能加速 15 → 20']};
+  var data=null, dataAt=0, loading=false, queueStart=0;
+  try{ queueStart=+localStorage.getItem('queueStartedAt')||0; }catch(e){}
+  function champByKey(){ var m={}; if(SNAP)SNAP.champions.forEach(function(c){m[String(c.key)]=c;}); return m; }
+  function fmtWait(ms){
+    var s=Math.max(0,Math.floor(ms/1000));
+    return Math.floor(s/60)+' 分 '+(s%60<10?'0':'')+(s%60)+' 秒';
+  }
+  function patchHtml(){
+    return '<div style="margin-top:12px"><strong>本版本 '+PATCH.ver+' 改版重點（來源 Riot 官方）</strong>'
+     +'<div class="sub" style="margin-top:4px"><strong>英雄改動</strong>　<span class="win">變強</span> '+esc(PATCH.buff.join('、'))+'</div>'
+     +'<div class="sub"><span class="lose">變弱</span> '+esc(PATCH.nerf.join('、'))+'</div>'
+     +'<div class="sub" style="margin-top:4px"><strong>裝備改動</strong>　'+esc(PATCH.items.join('；'))+'</div></div>';
+  }
+  function render(phase){
+    var queueing=(phase==='Matchmaking'||phase==='ReadyCheck');
+    var head=queueing
+      ?'<h3>排隊中 · 已等 <span id="queue-timer">'+fmtWait(Date.now()-queueStart)+'</span></h3>'
+      :'<h3>上一場與近期狀態</h3>';
+    var body;
+    if(!data){
+      body='<p class="sub">'+(loading?'讀取上一場與牌位中…':'上一場與牌位讀不到（確認客戶端已登入）。')+'</p>';
+    } else {
+      var m=data.matches[0], rank=data.rank;
+      var wins=data.matches.filter(function(x){return x.result==='W';}).length;
+      var streak=0;
+      if(data.matches.length){ var r0=data.matches[0].result;
+        for(var i=0;i<data.matches.length&&data.matches[i].result===r0;i++) streak++;
+        streak=(r0==='W'?streak:-streak); }
+      var icon='';
+      if(m&&SNAP){ var cc=SNAP.champions.find(function(c){return String(c.key)===String(m.championId);});
+        if(cc) icon='<img src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/'+cc.id+'.png" width="56" height="56" style="border-radius:10px;vertical-align:middle;margin-right:10px" onerror="this.remove()">'; }
+      body='<div style="display:flex;flex-wrap:wrap;gap:18px;align-items:center">'
+       +(m?'<div>'+icon+'<span class="'+(m.result==='W'?'win':'lose')+'" style="font-size:22px;font-weight:800">上一場 '+(m.result==='W'?'勝':'敗')+'</span>'
+          +' <strong>'+esc(m.championName)+'</strong> <span class="sub">'+m.k+'/'+m.d+'/'+m.a
+          +(m.role?' · '+esc(m.role):'')+' · '+m.minutes+' 分</span></div>'
+          :'<div class="sub">上一場讀不到（尚無紀錄或讀取失敗）。</div>')
+       +(rank?'<div><strong>'+esc(rank.tier+' '+rank.division)+'</strong> <span class="sub">'+rank.lp+' LP · '+rank.wins+'勝 '+rank.losses+'敗</span></div>'
+             :'<div class="sub">牌位讀不到。</div>')
+       +(data.matches.length?'<div><strong>近 '+data.matches.length+' 場 '+wins+'勝 '+(data.matches.length-wins)+'敗</strong>'
+          +' <span class="sub">勝率 '+Math.round(wins/data.matches.length*100)+'%'
+          +(streak>=2?' · '+streak+' 連勝':streak<=-2?' · '+(-streak)+' 連敗':'')+'</span></div>':'')
+       +'</div>';
+    }
+    panel.innerHTML=head+body+patchHtml();
+  }
+  function loadData(force){
+    if(loading||(!force&&Date.now()-dataAt<30000)) return;
+    loading=true;
+    Promise.all([
+      window.LolLcu.get('/ranked').catch(function(){return null;}),
+      window.LolLcu.get('/matches').catch(function(){return null;})
+    ]).then(function(r){
+      loading=false; dataAt=Date.now();
+      var matches=window.LolLcu.normalizeMatches(r[1],champByKey());
+      if(matches.length) window.__realMatches=matches;
+      data={rank:window.LolLcu.rankedSummary(r[0]),matches:matches};
+      if(panel.style.display!=='none') render(panel.dataset.phase);
+    }).catch(function(){ loading=false; });
+  }
+  function tick(){
+    window.LolLcu.get('/status').then(function(st){
+      var phase=st&&st.connected?st.phase:null;
+      var show=['None','Lobby','Matchmaking','ReadyCheck','WaitingForStats','EndOfGame']
+        .indexOf(phase)>=0;
+      panel.style.display=show?'block':'none';
+      if(!show){ if(queueStart){ queueStart=0;
+        try{ localStorage.removeItem('queueStartedAt'); }catch(e){} } return; }
+      if(phase==='Matchmaking'||phase==='ReadyCheck'){
+        if(!queueStart){ queueStart=Date.now();
+          try{ localStorage.setItem('queueStartedAt',String(queueStart)); }catch(e){} }
+      } else if(queueStart){ queueStart=0;
+        try{ localStorage.removeItem('queueStartedAt'); }catch(e){} }
+      var changed=panel.dataset.phase!==phase;
+      panel.dataset.phase=phase;
+      if(changed||!data) loadData(changed);
+      render(phase);
+    }).catch(function(){ panel.style.display='none'; });
+  }
+  tick(); setInterval(tick,3000);
+  setInterval(function(){
+    var el=$('queue-timer');
+    if(el&&queueStart) el.textContent=fmtWait(Date.now()-queueStart);
+  },1000);
 })();
 
 
@@ -564,7 +680,18 @@ window.__speakBroadcast=function(text,force){
   function refresh(){
     window.LolLcu.get('/champ-select').then(function(session){
       var s=window.LolCompanion.champSelectSummary(session,champByKey());
-      if(!s||!s.myTeam.length){ panel.style.display='none'; return; }
+      if(!s||!s.myTeam.length){
+        panel.style.display='none';
+        // v68: between games, warm the strong-pick cache ONE candidate
+        // per cycle so the serialized OP.GG queue stays near-empty and
+        // champ select never waits behind 20 prefetch requests for the
+        // counter data Duke actually needs in ~10s.
+        var warmLane=POS[Math.floor(strongWarmRotate/4)%POS.length];
+        var warmCands=strongCandidatesFor(warmLane[0]);
+        var warmPick=warmCands[strongWarmRotate%Math.max(warmCands.length,1)];
+        strongWarmRotate++;
+        if(warmPick) fetchStrong(warmPick,warmLane[0]);
+        return; }
       panel.style.display='block';
       var advice=window.LolCompanion.champSelectAdvice(s, SNAP?SNAP.champions:[]);
       $('home-cs').innerHTML='<p class="status-hero">選角中 · 剩餘約 '+s.timeLeft+' 秒</p>'
@@ -661,7 +788,18 @@ window.__speakBroadcast=function(text,force){
     window.LolLcu.get('/champ-select').then(function(session){
       var byKey={}; if(SNAP)SNAP.champions.forEach(function(c){byKey[String(c.key)]=c;});
       var s=window.LolCompanion.champSelectSummary(session,byKey);
-      if(!s||!s.myTeam.length){ panel.style.display='none'; return; }
+      if(!s||!s.myTeam.length){
+        panel.style.display='none';
+        // v68: between games, warm the strong-pick cache ONE candidate
+        // per cycle so the serialized OP.GG queue stays near-empty and
+        // champ select never waits behind 20 prefetch requests for the
+        // counter data Duke actually needs in ~10s.
+        var warmLane=POS[Math.floor(strongWarmRotate/4)%POS.length];
+        var warmCands=strongCandidatesFor(warmLane[0]);
+        var warmPick=warmCands[strongWarmRotate%Math.max(warmCands.length,1)];
+        strongWarmRotate++;
+        if(warmPick) fetchStrong(warmPick,warmLane[0]);
+        return; }
       panel.style.display='block';
       $('team-cards').innerHTML=s.myTeam.map(function(p){
         return card(p, cache[p.puuid||('id'+p.summonerId)]);
@@ -1148,19 +1286,55 @@ window.__speakBroadcast=function(text,force){
   panel.innerHTML='<h3>英雄推薦玩法</h3><div id="champ-guide"></div>';
   home.insertBefore(panel, home.firstChild.nextSibling);
   // OP.GG counter data, cached per champion+lane (core also caches 6h).
-  var counterCache={};
+  // v68: counter data persists in localStorage (6h, like strong picks)
+  // so repeat matchups show instantly instead of queueing behind the
+  // serialized OP.GG fetches again after every page refresh. Stale
+  // entries keep showing while a refresh runs behind them.
+  var counterCache={}, counterCacheAt={}, counterFetching={};
+  try{
+    var savedCounters=JSON.parse(localStorage.getItem('opggCounterCacheV68')||'{}')||{};
+    Object.keys(savedCounters).forEach(function(k){
+      if(savedCounters[k]&&savedCounters[k].data){
+        counterCache[k]=savedCounters[k].data;
+        counterCacheAt[k]=savedCounters[k].at||0; } });
+  }catch(e){ counterCache={}; }
+  function persistCounters(){
+    try{
+      var keys=Object.keys(counterCache).filter(function(k){return counterCache[k];})
+        .sort(function(a,b){return (counterCacheAt[b]||0)-(counterCacheAt[a]||0);})
+        .slice(0,60);
+      var out={};
+      keys.forEach(function(k){ out[k]={data:counterCache[k],at:counterCacheAt[k]||0}; });
+      localStorage.setItem('opggCounterCacheV68',JSON.stringify(out));
+    }catch(e){}
+  }
+  function fetchCounter(key,champ,lane){
+    if(counterFetching[key]) return;
+    counterFetching[key]=true;
+    fetch('/opgg/champion?champion='+encodeURIComponent(champ.id)+'&lane='+encodeURIComponent(lane))
+      .then(function(r){return r.json();})
+      .then(function(x){
+        counterFetching[key]=false;
+        if(x){ counterCache[key]=x; counterCacheAt[key]=Date.now(); persistCounters(); }
+        else if(!counterCache[key]) counterCache[key]=false;
+        else counterCacheAt[key]=Date.now()-6*3600*1000+10*60*1000;
+        refresh(); if(window.__laneCounterRefresh) window.__laneCounterRefresh(); })
+      .catch(function(){
+        counterFetching[key]=false;
+        if(!counterCache[key]) counterCache[key]=false;
+        else counterCacheAt[key]=Date.now()-6*3600*1000+10*60*1000; });
+  }
   function counterHtml(champ, lane, otherChamp, compact, side){
     side=side==='mine'?'mine':'theirs';
     var key=champ.id+'|'+lane;
     var d=counterCache[key];
-    if(d===undefined){
-      counterCache[key]=null;
-      fetch('/opgg/champion?champion='+encodeURIComponent(champ.id)+'&lane='+encodeURIComponent(lane))
-        .then(function(r){return r.json();})
-        .then(function(x){ counterCache[key]=x||false; refresh(); if(window.__laneCounterRefresh) window.__laneCounterRefresh(); })
-        .catch(function(){ counterCache[key]=false; });
+    if(d===undefined||counterFetching[key]&&!d){
+      if(d===undefined) counterCache[key]=null;
+      fetchCounter(key,champ,lane);
       return compact?'<div class="counter-board counter-placeholder '+side+'"><p class="sub" style="margin:2px 0">'+(side==='mine'?'我方':'敵方')+'優劣勢讀取中…</p></div>':'<p class="sub">讀取 OP.GG 克制資料中…</p>';
     }
+    if(d&&Date.now()-(counterCacheAt[key]||0)>6*3600*1000)
+      fetchCounter(key,champ,lane);
     if(!d||(!((d.weakAgainstDetail||[]).length)&&!((d.strongAgainstDetail||[]).length)))
       return compact?'<div class="counter-board counter-placeholder '+side+'"><p class="sub" style="margin:2px 0">'+(side==='mine'?'我方':'敵方')+' OP.GG 優劣勢讀不到，不編造數字。</p></div>':'<p class="sub">OP.GG 克制資料讀不到，先看版本強勢推薦；不編造數字。</p>';
     var src='<p class="sub">來源：OP.GG'+(d.patch?'（'+esc(d.patch)+'）':'')+'，取得 '+esc((d.fetchedAt||'').slice(0,16).replace('T',' '))+'</p>';
@@ -1340,6 +1514,7 @@ var D=window.LolData,C=window.LolCoach;
   var strongCache={};
   try{ strongCache=JSON.parse(localStorage.getItem('opggStrongCacheV63')||'{}')||{}; }catch(e){ strongCache={}; }
   var strongState={}; // key -> undefined loading | record | false unavailable
+  var strongWarmRotate=0;
   Object.keys(strongCache).forEach(function(k){
     if(strongCache[k]&&strongCache[k].data) strongState[k]=strongCache[k].data; });
   function strongKey(c,lane){ return c.id+'|'+lane; }
@@ -1410,7 +1585,18 @@ var D=window.LolData,C=window.LolCoach;
     window.LolLcu.get('/champ-select').then(function(session){
       var byKey={}; if(window.LolSnapshot)window.LolSnapshot.champions.forEach(function(c){byKey[String(c.key)]=c;});
       var s=window.LolCompanion.champSelectSummary(session,byKey);
-      if(!s||!s.myTeam.length){ panel.style.display='none'; return; }
+      if(!s||!s.myTeam.length){
+        panel.style.display='none';
+        // v68: between games, warm the strong-pick cache ONE candidate
+        // per cycle so the serialized OP.GG queue stays near-empty and
+        // champ select never waits behind 20 prefetch requests for the
+        // counter data Duke actually needs in ~10s.
+        var warmLane=POS[Math.floor(strongWarmRotate/4)%POS.length];
+        var warmCands=strongCandidatesFor(warmLane[0]);
+        var warmPick=warmCands[strongWarmRotate%Math.max(warmCands.length,1)];
+        strongWarmRotate++;
+        if(warmPick) fetchStrong(warmPick,warmLane[0]);
+        return; }
       panel.style.display='block';
       var cd=$('lane-countdown');
       if(cd) cd.textContent='· 選角中，剩餘約 '+s.timeLeft+' 秒';
@@ -1433,18 +1619,18 @@ var D=window.LolData,C=window.LolCoach;
       var excluded=(s.myBans||[]).concat(s.theirBans||[])
         .concat(s.myTeam.map(function(x){return x.championName;}))
         .concat((s.theirTeam||[]).map(function(x){return x.championName;}));
-      // Prefetch OP.GG strong data, Duke's lane first; lanes where the
-      // enemy already picked show counters instead, so skip fetching.
       var me=s.myTeam.find(function(x){return x.isMe;});
-      var fetchOrder=POS.slice().sort(function(a,b){
-        return (me&&b[0]===me.position?1:0)-(me&&a[0]===me.position?1:0); });
-      fetchOrder.forEach(function(p){
-        var theirs=assigned.find(function(x){return x.position===p[0]&&x.championId;});
-        var mineP=s.myTeam.find(function(x){return x.position===p[0]&&x.championId;});
-        if(theirs&&mineP) return;
-        strongCandidatesFor(p[0]).forEach(function(c){
-          if(excluded.indexOf(c.name)<0) fetchStrong(c,p[0]); });
-      });
+      // v68: queue Duke's own lane counters FIRST. OP.GG requests are
+      // serialized (2s apart) in core, so trigger order is display
+      // order; his board must not wait behind other lanes or prefetches.
+      if(me&&window.__counterHtml){
+        var myMine=s.myTeam.find(function(x){return x.position===me.position&&x.championId;});
+        var myTheirs=assigned.find(function(x){return x.position===me.position&&x.championId;});
+        var myMc=myMine?byKey[String(myMine.championId)]:null;
+        var myTc=myTheirs?byKey[String(myTheirs.championId)]:null;
+        if(myTc) window.__counterHtml(myTc,me.position,myMc,true,'theirs');
+        if(myMc) window.__counterHtml(myMc,me.position,myTc,true,'mine');
+      }
       var rows=POS.map(function(p){
         var mine=s.myTeam.find(function(x){return x.position===p[0];});
         var theirs=assigned.find(function(x){return x.position===p[0]&&x.championId;});
@@ -1485,6 +1671,16 @@ var D=window.LolData,C=window.LolCoach;
           +(win!=null?'<div class="split-bar" style="grid-column:1/4"><i class="sb-blue" style="width:'+win+'%"></i><i class="sb-red" style="width:'+(100-win)+'%"></i></div>':'')+'</div>';
         return '<div class="lane-matchup lane-with-board" data-lane="'+p[0]+'">'+leftBoard+header+rightBoard+'</div>';
       }).join('');
+      // v68: strong-pick prefetch runs after counters are queued and
+      // only for Duke's lane during champ select; other lanes use the
+      // between-games warm cache (names/icons still show if cold).
+      if(me){
+        var meTheirs=assigned.find(function(x){return x.position===me.position&&x.championId;});
+        var meMine=s.myTeam.find(function(x){return x.position===me.position&&x.championId;});
+        if(!(meTheirs&&meMine))
+          strongCandidatesFor(me.position).forEach(function(c){
+            if(excluded.indexOf(c.name)<0) fetchStrong(c,me.position); });
+      }
       var team=window.LolCompanion.teamWinFromLanes(laneResults);
       var mp=team.win;
       $('lane-matchups').innerHTML=rows
@@ -1560,7 +1756,7 @@ var D=window.LolData,C=window.LolCoach;
     var ip=$('page-database');
     if(ip && !document.getElementById('patch-panel')){
       var q=document.createElement('div'); q.className='card'; q.id='patch-panel';
-      q.innerHTML='<h3>本版本 26.24 改動重點</h3><p>增強：阿克尚、艾翁、凱能、妮可、夜曲、藍寶、雷茲、汎、希格斯</p><p>削弱：貝爾薇絲、達瑞斯、艾克、凱莎、雷歐娜、悟空、剎雅</p><p>冰脈護手技能加速 15 → 20（來源 Riot 官方）</p>';
+      q.innerHTML='<h3>本版本 26.24 改版重點（來源 Riot 官方）</h3><p><strong>英雄改動</strong>　變強：阿克尚、艾翁、凱能、妮可、夜曲、藍寶、雷茲、汎、希格斯</p><p>變弱：貝爾薇絲、達瑞斯、艾克、凱莎、雷歐娜、悟空、剎雅</p><p><strong>裝備改動</strong>　冰脈護手（變強）：技能加速 15 → 20</p>';
       ip.insertBefore(q, ip.firstChild);
     }
   }
@@ -1777,8 +1973,8 @@ var D=window.LolData,C=window.LolCoach;
     $('set-export').addEventListener('click',function(){
       var store={}; for(var i=0;i<localStorage.length;i++){
         var k=localStorage.key(i); store[k]=localStorage.getItem(k); }
-      download('lol-coach-settings-2026-12-16-67.json',
-        JSON.stringify(T.exportSettings(store,'2026-12-16-67'),null,2));
+      download('lol-coach-settings-2026-12-16-69.json',
+        JSON.stringify(T.exportSettings(store,'2026-12-16-69'),null,2));
       $('set-msg').textContent='已匯出（不含密碼類資料）';
     });
     $('set-import').addEventListener('change',function(){
@@ -2091,7 +2287,7 @@ var D=window.LolData,C=window.LolCoach;
       var root=document.createElement('div'); root.id='opgg-aux-root';
       root.style.cssText='max-width:560px;margin:16px auto;padding:0 12px';
       root.innerHTML='<h2 style="margin:8px 0">OP.GG 輔助視窗</h2>'
-        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-16-67）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
+        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-16-69）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
       document.body.appendChild(root);
       cp=root;
     } else if(auxMode){ cp=document.getElementById('opgg-aux-root'); }
