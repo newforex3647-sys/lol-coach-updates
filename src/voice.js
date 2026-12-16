@@ -15,8 +15,8 @@
   else root.LolVoice = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   // Known female voice names across Windows / Edge / Chrome / macOS.
-  var FEMALE = /HsiaoChen|HsiaoYu|MeiJia|Mei-Jia|Ting-?Ting|Sin-?Ji|Yaoyao|Huihui|Xiaoxiao|Xiaoyi|Xiaohan|Xiaomo|Xiaorui|Xiaoshuang|Xiaoxuan|Xiaoyan|Xiaoyou|Xiaozhen|Yunxi|female|woman|女/i;
-  var MALE = /YunJhe|Yun-?Jhe|Zhiwei|Kangkang|Yunyang|Yunfeng|male|man|男/i;
+  var FEMALE = /Yating|Hanhan|HsiaoChen|HsiaoYu|MeiJia|Mei-Jia|Ting-?Ting|Sin-?Ji|Yaoyao|Huihui|Xiaoxiao|Xiaoyi|Xiaohan|Xiaomo|Xiaorui|Xiaoshuang|Xiaoxuan|Xiaoyan|Xiaoyou|Xiaozhen|female|woman|女/i;
+  var MALE = /Yunxi|YunJhe|Yun-?Jhe|Zhiwei|Kangkang|Yunyang|Yunfeng|male|man|男/i;
 
   function genderOf(voice) {
     var name = String((voice && voice.name) || '');
@@ -47,7 +47,7 @@
   }
   function label(voice) {
     var g = genderOf(voice);
-    var tag = g === 'female' ? '（女聲）' : g === 'male' ? '（男聲）' : '';
+    var tag = g === 'female' ? '（女聲）' : g === 'male' ? '（男聲）' : '（未標示）';
     return String(voice.name) + tag + '（' + String(voice.lang) + '）';
   }
   function clamp(n, lo, hi, dflt) {

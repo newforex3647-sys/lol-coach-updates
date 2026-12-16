@@ -568,7 +568,7 @@ window.__speakBroadcast=function(text,force){
           return '<div style="font-size:22px;font-weight:800;margin:12px 0">雙方陣容搭配勝率估算：'
            +'<span style="color:#4da3ff">我方 '+mp+'%</span> vs '
            +'<span style="color:#ff6b6b">敵方 '+(100-mp)+'%</span></div>'
-           +'<div class="bar"><i style="width:'+mp+'%"></i></div>'
+           +'<div class="split-bar"><i class="sb-blue" style="width:'+mp+'%"></i><i class="sb-red" style="width:'+(100-mp)+'%"></i></div>'
            +'<p class="sub">依陣容完整度估算，非真實勝率資料</p>';})()
        +(function(){
            var ORDER={top:0,jungle:1,middle:2,bottom:3,utility:4};
@@ -741,7 +741,10 @@ window.__speakBroadcast=function(text,force){
     }
     var females=list.filter(function(v){
       return window.LolVoice&&window.LolVoice.genderOf(v)==='female';}).length;
-    $('v-count').textContent='共 '+list.length+' 個中文聲音，其中女聲 '+females+' 個。';
+    var unknown=list.filter(function(v){
+      return !window.LolVoice||window.LolVoice.genderOf(v)==='unknown';}).length;
+    $('v-count').textContent='共 '+list.length+' 個中文聲音，其中女聲 '+females+' 個'
+      +(unknown?'，未標示 '+unknown+' 個（名稱看不出性別，不亂猜）':'')+'。';
     sel.innerHTML=list.map(function(v){
       var text=window.LolVoice?window.LolVoice.label(v)
         :v.name+'（'+v.lang+'）';
@@ -1018,7 +1021,7 @@ window.__speakBroadcast=function(text,force){
       var an=window.LolCompanion.teamAnalysis(t, live.gameData&&live.gameData.gameTime);
       $('ingame-cards').innerHTML='<div style="font-size:22px;font-weight:900;margin:2px 0">團隊經濟差 <span style="color:'+(an.goldDiff>=0?'#4da3ff':'#ff6b6b')+'">'+(an.goldDiff>=0?'藍隊 +':'紅隊 +')+Math.abs(an.goldDiff)+'</span> <span class="sub">藍 '+an.orderGold+' vs 紅 '+an.chaosGold+'（裝備價值合計）</span></div>'
         +'<div style="font-size:16px;font-weight:800;margin:4px 0">團戰勝率估算：<span style="color:#4da3ff">藍隊 '+an.orderWin+'%</span> vs <span style="color:#ff6b6b">紅隊 '+an.chaosWin+'%</span></div>'
-        +'<div class="bar"><i style="width:'+an.orderWin+'%"></i></div>'
+        +'<div class="split-bar"><i class="sb-blue" style="width:'+an.orderWin+'%"></i><i class="sb-red" style="width:'+an.chaosWin+'%"></i></div>'
         +t.order.map(function(p,i){
             var q=t.chaos[i]||{};
             var LANES=['上路','打野','中路','下路','輔助']; var laneLabel=LANES[i]||'';
@@ -1223,13 +1226,12 @@ window.__speakBroadcast=function(text,force){
      +'<input type="checkbox" id="'+id+'"></label>';
   }
   panel.innerHTML='<h3>自動化設定</h3>'
-   +row('auto-runes','鎖定後自動套符文技能','選角鎖定英雄時自動套用推薦符文與召喚師技能')
    +row('auto-voice','遊戲中自動語音提醒','小龍/巴龍/預示者 60 秒與 30 秒前播報')
    +row('auto-companion','陪玩教練自動講評','遊戲中即時講評與陪玩互動')
-   +'<p class="sub">自動返回房間、自動按讚、重新配對提醒在下方「自動化後端」面板，不重複放開關。</p>';
+   +'<p class="sub">這兩個開關與首頁/連線頁同步（同一設定）；鎖定自動套符文在下方「鎖定自動設定符文與技能」面板，不重複放開關。自動返回房間、自動按讚、重新配對提醒在下方「自動化後端」面板。</p>';
   auto.insertBefore(panel, auto.firstChild);
   // Wire to the real toggles (live page) and keep both sides in sync.
-  var map={'auto-runes':'tg-loadout','auto-voice':'tg-voice','auto-companion':'tg-companion'};
+  var map={'auto-voice':'tg-voice','auto-companion':'tg-companion'};
   Object.keys(map).forEach(function(id){
     var el=$(id), t=$(map[id]); if(!el||!t) return;
     el.checked=t.checked;
@@ -1311,7 +1313,7 @@ var D=window.LolData,C=window.LolCoach;
           +'<div style="text-align:center;line-height:1.5"><div style="color:#fbbf24;font-weight:900;font-size:16px;letter-spacing:3px">'+p[1]+'</div>'
           +'<div style="color:#fbbf24;font-weight:900;font-size:22px">'+(win!=null?win+'% : '+(100-win)+'%':'對方已選')+'</div></div>'
           +'<div style="color:#ff6b6b;font-weight:700">'+esc(tc.name)+'</div>'
-          +(win!=null?'<div class="bar" style="grid-column:1/4"><i style="width:'+win+'%"></i></div>':'')+'</div>';
+          +(win!=null?'<div class="split-bar" style="grid-column:1/4"><i class="sb-blue" style="width:'+win+'%"></i><i class="sb-red" style="width:'+(100-win)+'%"></i></div>':'')+'</div>';
         var board=window.__counterHtml?window.__counterHtml(tc,p[0],mc)
           :'<p class="sub">優劣勢圖示載入中…</p>';
         return '<div class="lane-matchup" data-lane="'+p[0]+'">'+header+board+'</div>';
@@ -1319,7 +1321,8 @@ var D=window.LolData,C=window.LolCoach;
       var ms=window.LolCompanion.compScore(s.myTeam), es=window.LolCompanion.compScore(s.theirTeam);
       var mp=Math.round(ms/(ms+es)*100);
       $('lane-matchups').innerHTML=rows
-        +'<div style="font-size:20px;font-weight:800;margin-top:10px">整個團隊：<span style="color:#4da3ff">我方 '+mp+'%</span> vs <span style="color:#ff6b6b">敵方 '+(100-mp)+'%</span></div>';
+        +'<div style="font-size:20px;font-weight:800;margin-top:10px">整個團隊：<span style="color:#4da3ff">我方 '+mp+'%</span> vs <span style="color:#ff6b6b">敵方 '+(100-mp)+'%</span></div>'
+        +'<div class="split-bar"><i class="sb-blue" style="width:'+mp+'%"></i><i class="sb-red" style="width:'+(100-mp)+'%"></i></div>';
     }).catch(function(){ panel.style.display='none'; });
   }
   window.__laneCounterRefresh=refresh;
@@ -1608,8 +1611,8 @@ var D=window.LolData,C=window.LolCoach;
     $('set-export').addEventListener('click',function(){
       var store={}; for(var i=0;i<localStorage.length;i++){
         var k=localStorage.key(i); store[k]=localStorage.getItem(k); }
-      download('lol-coach-settings-2026-12-14-48.json',
-        JSON.stringify(T.exportSettings(store,'2026-12-14-48'),null,2));
+      download('lol-coach-settings-2026-12-15-49.json',
+        JSON.stringify(T.exportSettings(store,'2026-12-15-49'),null,2));
       $('set-msg').textContent='已匯出（不含 token/密碼類欄位）';
     });
     $('set-import').addEventListener('change',function(){
@@ -1794,7 +1797,7 @@ var D=window.LolData,C=window.LolCoach;
     var T=window.LolTools;
     var p=document.createElement('div'); p.className='card'; p.id='tools-v24';
     p.innerHTML='<h3>工具箱擴充（v24）</h3>'
-      +'<p class="sub">版本 UI 2026-12-14-48・更新來源：GitHub 白名單 repo＋簽核欄位＋SHA-256 雜湊，三者不符不更新。</p>'
+      +'<p class="sub">版本 UI 2026-12-15-49・更新來源：GitHub 白名單 repo＋簽核欄位＋SHA-256 雜湊，三者不符不更新。</p>'
       +'<div id="storage-summary" class="sub"></div>'
       +'<h4>連線診斷</h4><button class="btn" id="conn-diag">檢查核心與客戶端</button> '
       +'<span id="conn-diag-out" class="sub"></span>'
@@ -1920,7 +1923,7 @@ var D=window.LolData,C=window.LolCoach;
       var root=document.createElement('div'); root.id='opgg-aux-root';
       root.style.cssText='max-width:560px;margin:16px auto;padding:0 12px';
       root.innerHTML='<h2 style="margin:8px 0">OP.GG 輔助視窗</h2>'
-        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-14-48）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
+        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-15-49）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
       document.body.appendChild(root);
       cp=root;
     } else if(auxMode){ cp=document.getElementById('opgg-aux-root'); }
