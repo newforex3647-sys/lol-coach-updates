@@ -32,7 +32,6 @@ $('theme-btn').addEventListener('click',function(){
   var on=document.body.classList.contains('light');
   this.textContent=on?'深色模式':'淺色模式';
   try{localStorage.setItem('theme',on?'light':'dark');}catch(e){}
-  var c=document.getElementById('set-light'); if(c)c.checked=on;
 });
 function statCard(t,v,sub){return '<div class="card"><h3>'+t+'</h3><div class="big">'+v+'</div><div class="sub">'+sub+'</div></div>';}
 // Home
@@ -155,8 +154,8 @@ $('cap-stop').addEventListener('click',function(){
 });
 // Settings
 $('page-settings').innerHTML='<div class="card"><h3>模組與安全控制</h3>'
- +'<p class="sub">本地規則教練：啟用中（離線）｜外部 AI：未啟用｜螢幕理解：僅賽後/訓練、需每次授權｜匿名統計：不蒐集。以上為狀態說明，不放無作用開關；語音與風險開關在下方各面板。</p>'
- +'<p class="sub">資料預設本地儲存；不要求 Riot 密碼；API Key 不寫入程式碼。公開發布前須完成 Riot 產品註冊審核並使用 production key。</p></div>';
+ +'<p class="sub">教練在你電腦上運作，不用連網；沒有接外部 AI；螢幕畫面只有你同意時才看；不蒐集你的資料。語音和進階功能開關在下方。</p>'
+ +'<p class="sub">設定只存在這台電腦；不會要你輸入遊戲密碼。</p></div>';
 
 
 // Database page: items / runes / summoner spells from offline Data Dragon snapshot.
@@ -232,7 +231,7 @@ $('page-settings').innerHTML='<div class="card"><h3>模組與安全控制</h3>'
         if(matches.length) window.__realMatches=matches;
         var name=me?(me.gameName||me.displayName||'玩家')+(me.tagLine?' #'+me.tagLine:''):'玩家';
         var s=matches.length?C.summarize(matches):null;
-        $('live-out').innerHTML='<p class="win">已連接 · 目前階段：'+esc(phase)+'</p>'
+        $('live-out').innerHTML='<p class="win">已連接 · 目前：'+esc(phase)+'</p>'
          +'<div class="grid" style="margin-top:10px">'
          +statCard('帳號',esc(name),'等級 '+(me?me.summonerLevel:'?'))
          +(rank?statCard('單雙排',esc(rank.tier+' '+rank.division),rank.lp+' LP · '+rank.wins+'勝 '+rank.losses+'敗'):'')
@@ -1254,7 +1253,7 @@ window.__speakBroadcast=function(text,force){
   panel.innerHTML='<h3>自動化設定</h3>'
    +row('auto-voice','遊戲中自動語音提醒','小龍/巴龍/預示者 60 秒與 30 秒前播報')
    +row('auto-companion','陪玩教練自動講評','遊戲中即時講評與陪玩互動')
-   +'<p class="sub">這兩個開關與首頁/連線頁同步（同一設定）；鎖定自動套符文在下方「鎖定自動設定符文與技能」面板，不重複放開關。自動返回房間、自動按讚、重新配對提醒在下方「自動化後端」面板。</p>';
+   +'<p class="sub">這兩個開關與首頁/連線頁同步（同一設定）；鎖定自動套符文在下方「鎖定自動設定符文與技能」面板，不重複放開關。自動返回房間、自動按讚、重新配對提醒在下方「自動化功能」面板。</p>';
   auto.insertBefore(panel, auto.firstChild);
   // Wire to the real toggles (live page) and keep both sides in sync.
   var map={'auto-voice':'tg-voice','auto-companion':'tg-companion'};
@@ -1551,19 +1550,11 @@ var D=window.LolData,C=window.LolCoach;
   function ensure(){
     var page=$('page-settings'); if(!page||document.getElementById('settings-center')) return;
     var p=document.createElement('div'); p.className='card'; p.id='settings-center';
-    p.innerHTML='<h3>設定中心</h3>'
-      +'<label class="toggle"><span>淺色模式</span><input type="checkbox" id="set-light"></label>'
-      +'<p><button class="btn" id="set-emergency">緊急停止全部自動化</button> '
+    p.innerHTML='<p class="emergency-row"><button class="btn emergency-stop" id="set-emergency">緊急停止全部自動化</button> '
       +'<span class="sub" id="set-emergency-msg"></span></p>'
-      +'<p class="sub">自動連接/重連由核心自動執行，不需開關；開機啟動與系統匣屬桌面版功能，尚未建置，不放假開關。</p>';
-    page.appendChild(p);
-    var light=$('set-light');
-    light.checked=document.body.classList.contains('light');
-    light.addEventListener('change',function(){
-      document.body.classList.toggle('light',light.checked);
-      var tb=$('theme-btn'); if(tb) tb.textContent=light.checked?'深色模式':'淺色模式';
-      try{localStorage.setItem('theme',light.checked?'light':'dark');}catch(e){}
-    });
+      +'<h3>設定中心</h3>'
+      +'<p class="sub">淺色／深色在右上角切換，這裡不重複放。連線和重新連線會自動處理，不用開關。</p>';
+    page.insertBefore(p, page.firstChild);
     $('set-emergency').addEventListener('click',function(){
       fetch('/automation/emergency-stop',{method:'POST'}).then(function(){
         $('set-emergency-msg').textContent='已送出緊急停止';
@@ -1578,12 +1569,12 @@ var D=window.LolData,C=window.LolCoach;
 (function(){
   var WARN='此功能涉及第三方遊戲客戶端介接，可能因Riot Games政策、遊戲版本或介面變更而失效，亦可能存在帳號使用風險。\n\n本軟體並非Riot Games官方產品，無法保證帳號不受處分。\n\n請確認功能用途及相關政策後再決定是否啟用。';
   var FEATURES=[
-    {id:'ddragon',name:'英雄/裝備資料',use:'查英雄、裝備、符文',src:'Riot Data Dragon 官方',policy:'A 已確認允許',risk:'green',label:'綠色',status:'可用'},
-    {id:'player-cards',name:'玩家資訊卡片',use:'牌位、近場勝率、連勝連敗、曾經同隊',src:'本機客戶端公開欄位',policy:'C 政策未完全確認',risk:'yellow',label:'黃色',status:'可用（匿名時只顯示匿名玩家，公開後自動更新）'},
-    {id:'auto-accept',name:'自動接受對局',use:'排到後延遲自動同意',src:'本機客戶端介接',policy:'C 政策未完全確認',risk:'yellow',label:'黃色',status:'可用，預設關閉'},
-    {id:'auto-loadout',name:'鎖定後套符文技能',use:'鎖定英雄後套用通用預設',src:'本機客戶端介接',policy:'C 政策未完全確認',risk:'orange',label:'橘色',status:'需使用者確認後啟用'},
-    {id:'auto-select',name:'自動選/Ban 英雄',use:'依偏好自動預選/禁用',src:'本機客戶端介接',policy:'C 需額外審核確認',risk:'orange',label:'橘色',status:'僅偏好建議，不自動執行'},
-    {id:'deanonymize',name:'選角去匿名化（SGP）',use:'揭露官方匿名玩家身分',src:'未公開後端',policy:'D 不符合政策',risk:'red',label:'紅色',status:'禁止啟用，不實作'},
+    {id:'ddragon',name:'英雄/裝備資料',use:'查英雄、裝備、符文',src:'Riot Data Dragon 官方',policy:'官方允許',risk:'green',label:'綠色',status:'可用'},
+    {id:'player-cards',name:'玩家資訊卡片',use:'牌位、近場勝率、連勝連敗、曾經同隊',src:'本機客戶端公開欄位',policy:'官方沒明說，保守使用',risk:'yellow',label:'黃色',status:'可用（官方隱藏身分時只顯示匿名玩家，公開後自動更新）'},
+    {id:'auto-accept',name:'自動接受對局',use:'排到後延遲自動同意',src:'本機客戶端介接',policy:'官方沒明說，保守使用',risk:'yellow',label:'黃色',status:'可用，預設關閉'},
+    {id:'auto-loadout',name:'鎖定後套符文技能',use:'鎖定英雄後套用通用預設',src:'本機客戶端介接',policy:'官方沒明說，保守使用',risk:'orange',label:'橘色',status:'需使用者確認後啟用'},
+    {id:'auto-select',name:'自動選/Ban 英雄',use:'依偏好自動預選/禁用',src:'本機客戶端介接',policy:'需要官方額外確認',risk:'orange',label:'橘色',status:'僅偏好建議，不自動執行'},
+    {id:'deanonymize',name:'揭露匿名玩家身分',use:'看官方刻意隱藏的玩家是誰',src:'未公開的管道',policy:'不符合官方規定',risk:'red',label:'紅色',status:'禁止啟用，不實作'},
     {id:'opgg-data',name:'OP.GG 數據整合',use:'低頻抓取公開英雄統計（Tier/勝率/選用/Ban）',src:'OP.GG 公開頁面',policy:'官方說明原則不禁止爬取，須標來源、不得過量請求',risk:'yellow',label:'黃色',status:'可用（快取6小時、間隔2秒、失敗降級連結）'}
   ];
   var COLORS={green:'#34d399',yellow:'#fbbf24',orange:'#fb923c',red:'#f87171'};
@@ -1592,13 +1583,13 @@ var D=window.LolData,C=window.LolCoach;
     var page=$('page-settings'); if(!page||document.getElementById('risk-panel')) return;
     var p=document.createElement('div'); p.className='card'; p.id='risk-panel';
     p.innerHTML='<h3>進階功能與風險管理</h3>'
-      +'<p class="sub">綠色已確認允許／黃色相容性或使用風險／橘色需額外審核或政策確認／紅色不符合政策不得啟用。風險警告不能取代官方授權。</p>'
+      +'<p class="sub">綠色＝官方允許；黃色＝有使用風險；橘色＝官方沒明說，要小心；紅色＝不符合規定，不能開。按了警告確認也不等於官方同意。</p>'
       +FEATURES.map(function(f){
         var dis=f.risk==='red'?' disabled':'';
         return '<div style="border-top:1px solid #333;padding:8px 0">'
           +'<label class="toggle"><span><strong style="color:'+COLORS[f.risk]+'">● '+f.label+'</strong> '+esc(f.name)+'</span>'
           +'<input type="checkbox" data-risk="'+f.id+'"'+dis+'></label>'
-          +'<div class="sub">用途：'+esc(f.use)+'｜資料來源：'+esc(f.src)+'｜政策：'+esc(f.policy)+'｜狀態：'+esc(f.status)+'</div>'
+          +'<div class="sub">做什麼：'+esc(f.use)+'｜資料從哪來：'+esc(f.src)+'｜官方態度：'+esc(f.policy)+'｜目前：'+esc(f.status)+'</div>'
           +(f.risk==='red'?'':'<button class="btn" data-off="'+f.id+'">立即停用</button>')
           +'</div>';}).join('')
       +'<button class="btn" id="risk-all-off">全部立即停用</button>';
@@ -1637,9 +1628,9 @@ var D=window.LolData,C=window.LolCoach;
   var WARN='此功能涉及第三方遊戲客戶端介接，可能因Riot Games政策、遊戲版本或介面變更而失效，亦可能存在帳號使用風險。\n\n本軟體並非Riot Games官方產品，無法保證帳號不受處分。\n\n請確認功能用途及相關政策後再決定是否啟用。';
   var FEATS=[['returnToLobby','自動返回房間','結算後延遲返回房間'],
     ['honor','自動按讚','結算時讚一位隊友'],
-    ['preselectSuggestion','預選建議','只顯示建議，不自動選角（替代功能）'],
-    ['replyTemplate','回覆模板','預覽後人工確認才送出（替代功能）'],
-    ['rematchReminder','重新配對提醒','回房間時提醒，人工確認才排隊（替代功能）']];
+    ['preselectSuggestion','預選建議','只顯示建議，不會幫你選角'],
+    ['replyTemplate','回覆模板','先預覽，你確認才送出'],
+    ['rematchReminder','重新配對提醒','回房間時提醒，你確認才排隊']];
   function post(path,body){
     return fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify(body||{})}).then(function(r){return r.json();});
@@ -1647,7 +1638,8 @@ var D=window.LolData,C=window.LolCoach;
   function ensure(){
     var page=$('page-auto'); if(!page||document.getElementById('auto-backend')) return;
     var p=document.createElement('div'); p.className='card'; p.id='auto-backend';
-    p.innerHTML='<h3>自動化後端（v21，預設關閉）</h3>'
+    p.innerHTML='<p class="emergency-row"><button class="btn emergency-stop" id="auto-stop">緊急停止全部自動化</button></p>'
+      +'<h3>自動化功能（預設關閉）</h3>'
       +FEATS.map(function(f){
         return '<label class="toggle"><span><strong>'+f[1]+'</strong><br><small class="sub">'+f[2]+'</small></span>'
           +'<input type="checkbox" data-auto="'+f[0]+'"></label>';}).join('')
@@ -1655,7 +1647,6 @@ var D=window.LolData,C=window.LolCoach;
       +'<div id="rematch-box" style="display:none"><p><strong>要再來一場嗎？</strong></p>'
       +'<button class="btn primary" id="rematch-yes">確認開始配對</button> '
       +'<button class="btn" id="rematch-no">不用</button></div>'
-      +'<p><button class="btn" id="auto-stop">緊急停止全部自動化</button></p>'
       +'<h4>預選建議（編輯精選，非統計）</h4><div id="preselect-box">'
       +[['top','上路'],['jungle','打野'],['middle','中路'],['bottom','下路'],['utility','輔助']]
         .map(function(l){return '<button class="btn" data-lane2="'+l[0]+'">'+l[1]+'</button>';}).join(' ')
@@ -1702,10 +1693,16 @@ var D=window.LolData,C=window.LolCoach;
         p.querySelectorAll('[data-auto]').forEach(function(c){
           c.checked=!!(s.config[c.dataset.auto]&&s.config[c.dataset.auto].enabled); });
         var last=s.log&&s.log[s.log.length-1];
-        $('auto-status').textContent='階段：'+(s.phase||'未連接')
-          +(last?'｜最近：'+last.feature+' '+last.result:'');
+        var phaseZh={None:'大廳',Lobby:'房間',Matchmaking:'排隊中',ReadyCheck:'等你接受',
+          ChampSelect:'選角中',GameStart:'遊戲開始',InProgress:'遊戲中',
+          PreEndOfGame:'結算中',EndOfGame:'結算畫面',WaitingForStats:'結算中'}[s.phase]||'未連接';
+        var featZh={returnToLobby:'自動返回房間',honor:'自動按讚',
+          preselectSuggestion:'預選建議',replyTemplate:'回覆模板',
+          rematchReminder:'重新配對提醒'};
+        $('auto-status').textContent='目前：'+phaseZh
+          +(last?'｜最近一次：'+(featZh[last.feature]||'自動化')+' '+(last.result==='ok'?'完成':last.result==='skipped'?'略過':'沒成功'):'');
         $('rematch-box').style.display=s.pendingRematch?'block':'none';
-      }).catch(function(){ $('auto-status').textContent='核心未連接'; });
+      }).catch(function(){ $('auto-status').textContent='還沒連上遊戲，先開遊戲再回來看。'; });
     }
     refresh(); setInterval(refresh,4000);
   }
@@ -1725,17 +1722,17 @@ var D=window.LolData,C=window.LolCoach;
   function ensure(){
     var page=$('page-settings'); if(!page||document.getElementById('tools-v22')) return;
     var p=document.createElement('div'); p.className='card'; p.id='tools-v22';
-    p.innerHTML='<h3>工具箱（v22）</h3>'
-      +'<label class="toggle"><span><strong>串流模式</strong><br><small class="sub">模糊帳號徽章與玩家名稱（僅本介面，不影響遊戲畫面）</small></span>'
+    p.innerHTML='<h3>工具箱</h3>'
+      +'<label class="toggle"><span><strong>串流模式</strong><br><small class="sub">把帳號和玩家名稱變模糊（只影響這個畫面，不影響遊戲）</small></span>'
       +'<input type="checkbox" id="stream-mode"></label>'
-      +'<h4>設定備份</h4><button class="btn" id="set-export">匯出設定 JSON</button> '
+      +'<h4>設定備份</h4><button class="btn" id="set-export">匯出設定檔</button> '
       +'<label class="btn">匯入設定<input type="file" id="set-import" accept=".json" style="display:none"></label> '
       +'<span id="set-msg" class="sub"></span>'
       +'<h4>玩家標記</h4><input id="mark-name" placeholder="玩家名稱"> '
       +'<input id="mark-tag" placeholder="標籤（如：常同隊）"> '
       +'<input id="mark-note" placeholder="備註"> '
       +'<button class="btn" id="mark-add">新增/更新</button><div id="mark-list"></div>'
-      +'<h4>裝備組匯入</h4><textarea id="itemset-json" rows="4" style="width:100%" placeholder="貼上裝備組 JSON（title/blocks/items）"></textarea>'
+      +'<h4>裝備組匯入</h4><textarea id="itemset-json" rows="4" style="width:100%" placeholder="貼上裝備組內容"></textarea>'
       +'<button class="btn" id="itemset-check">驗證預覽</button> '
       +'<button class="btn" id="itemset-apply">確認匯入到客戶端</button> '
       +'<span id="itemset-msg" class="sub"></span>'
@@ -1758,15 +1755,15 @@ var D=window.LolData,C=window.LolCoach;
     $('set-export').addEventListener('click',function(){
       var store={}; for(var i=0;i<localStorage.length;i++){
         var k=localStorage.key(i); store[k]=localStorage.getItem(k); }
-      download('lol-coach-settings-2026-12-16-65.json',
-        JSON.stringify(T.exportSettings(store,'2026-12-16-65'),null,2));
-      $('set-msg').textContent='已匯出（不含 token/密碼類欄位）';
+      download('lol-coach-settings-2026-12-16-66.json',
+        JSON.stringify(T.exportSettings(store,'2026-12-16-66'),null,2));
+      $('set-msg').textContent='已匯出（不含密碼類資料）';
     });
     $('set-import').addEventListener('change',function(){
       var f=this.files[0]; if(!f) return;
       f.text().then(function(text){
         var v; try{ v=T.validateImport(JSON.parse(text)); }
-        catch(e){ v={ok:false,error:'JSON 解析失敗'}; }
+        catch(e){ v={ok:false,error:'檔案內容看不懂，請確認是匯出的設定檔'}; }
         if(!v.ok){ $('set-msg').textContent=v.error; return; }
         if(!confirm('匯入 '+v.count+' 項設定？將覆蓋現有設定。')) return;
         Object.keys(v.accepted).forEach(function(k){
@@ -1815,7 +1812,7 @@ var D=window.LolData,C=window.LolCoach;
       fetch('/diagnostics').then(function(r){return r.json();}).then(function(d){
         download('lol-coach-diagnostics.json',
           JSON.stringify(T.maskDiagnostic(d),null,2));
-        $('diag-msg').textContent='已匯出（token/密碼已遮罩）';
+        $('diag-msg').textContent='已匯出（密碼類資料已遮住）';
       }).catch(function(){ $('diag-msg').textContent='核心未連接'; });
     });
   }
@@ -1857,9 +1854,9 @@ var D=window.LolData,C=window.LolCoach;
     var page=$('page-settings'); if(!page||!window.LolStats) return;
     if(document.getElementById('loot-v23')) return;
     var panel=document.createElement('div'); panel.className='card'; panel.id='loot-v23';
-    panel.innerHTML='<h3>Loot／好友（唯讀）</h3>'
-      +'<p class="sub">只顯示清單，不分解、不升級、不邀請、不刪除。</p>'
-      +'<button class="btn" id="loot-load">讀取 Loot 與好友</button>'
+    panel.innerHTML='<h3>戰利品／好友（只能看）</h3>'
+      +'<p class="sub">只顯示清單，不會分解、升級、邀請或刪除。</p>'
+      +'<button class="btn" id="loot-load">讀取戰利品與好友</button>'
       +'<div id="loot-out"></div>';
     page.appendChild(panel);
     panel.querySelector('#loot-load').addEventListener('click',function(){
@@ -1871,16 +1868,16 @@ var D=window.LolData,C=window.LolCoach;
         var html='';
         if(Array.isArray(res[0])){
           var l=window.LolStats.summarizeLoot(res[0]);
-          html+='<p>Loot 共 '+l.total+' 件（'+l.kinds+' 種）</p>'
+          html+='<p>戰利品共 '+l.total+' 件（'+l.kinds+' 種）</p>'
             +l.items.slice(0,20).map(function(i){
               return '<p>・'+esc2(i.name)+' ×'+i.count+'</p>';}).join('');
-        } else html+='<p class="sub">Loot 讀不到（未連客戶端或端點不可用）</p>';
+        } else html+='<p class="sub">戰利品讀不到（還沒連上遊戲）</p>';
         if(Array.isArray(res[1])){
           var f=window.LolStats.summarizeFriends(res[1]);
           html+='<p>好友 '+f.total+' 人，在線 '+f.online+' 人</p>'
             +f.names.slice(0,20).map(function(x){
               return '<p>・'+esc2(x.name)+'（'+esc2(x.availability)+'）</p>';}).join('');
-        } else html+='<p class="sub">好友讀不到（未連客戶端或端點不可用）</p>';
+        } else html+='<p class="sub">好友讀不到（還沒連上遊戲）</p>';
         out.innerHTML=html;
       });
     });
@@ -1943,12 +1940,12 @@ var D=window.LolData,C=window.LolCoach;
     if(document.getElementById('tools-v24')) return;
     var T=window.LolTools;
     var p=document.createElement('div'); p.className='card'; p.id='tools-v24';
-    p.innerHTML='<h3>工具箱擴充（v24）</h3>'
-      +'<p class="sub">版本 UI 2026-12-16-65・更新來源：GitHub 白名單 repo＋簽核欄位＋SHA-256 雜湊，三者不符不更新。</p>'
+    p.innerHTML='<h3>更多工具</h3>'
+      +'<p class="sub">更新會先檢查來源和內容完整性，不符就不更新。</p>'
       +'<div id="storage-summary" class="sub"></div>'
-      +'<h4>連線診斷</h4><button class="btn" id="conn-diag">檢查核心與客戶端</button> '
+      +'<h4>連線診斷</h4><button class="btn" id="conn-diag">檢查連線</button> '
       +'<span id="conn-diag-out" class="sub"></span>'
-      +'<h4>快取</h4><button class="btn" id="cache-clear">清除資料快取</button> '
+      +'<h4>快取</h4><button class="btn" id="cache-clear">清除暫存資料</button> '
       +'<span id="cache-msg" class="sub"></span>'
       +'<h4>設定重置（只清本軟體設定，不動帳號）</h4>'
       +[['automation','自動化'],['voice','語音'],['risk','風險確認'],['marks','玩家標記'],['ui','介面'],['all','全部設定']]
@@ -1959,29 +1956,31 @@ var D=window.LolData,C=window.LolCoach;
       var k=localStorage.key(i); o[k]=localStorage.getItem(k); } return o; }
     function summary(){
       var s=T.storageSummary(store());
-      p.querySelector('#storage-summary').textContent='本地儲存：'+s.keys
-        +' 個鍵，約 '+Math.round(s.approxBytes/102.4)/10+' KB（設定 '
-        +s.settingsKeys+'、快取 '+s.cacheKeys+'）';
+      p.querySelector('#storage-summary').textContent='這台電腦存了約 '
+        +Math.round(s.approxBytes/102.4)/10+' KB（設定 '
+        +s.settingsKeys+' 項、暫存資料 '+s.cacheKeys+' 項）';
     }
     summary();
     p.querySelector('#conn-diag').addEventListener('click',function(){
       var out=p.querySelector('#conn-diag-out'); out.textContent='檢查中…';
       fetch('/diagnostics').then(function(r){return r.json();}).then(function(d){
-        out.textContent='核心版本 '+(d.version||'未知')+'・階段 '
-          +(d.phase||d.gameflow||'未知')+'・客戶端 '
-          +((d.connected||d.lcuConnected)?'已連接':'未連接');
-      }).catch(function(){ out.textContent='核心未連接（請先啟動 start-coach）'; });
+        var ph={None:'大廳',Lobby:'房間',Matchmaking:'排隊中',ReadyCheck:'等你接受',
+          ChampSelect:'選角中',GameStart:'遊戲開始',InProgress:'遊戲中',
+          PreEndOfGame:'結算中',EndOfGame:'結算畫面'}[d.phase||d.gameflow]||'未知';
+        out.textContent='目前：'+ph+'・遊戲'
+          +((d.connected||d.lcuConnected)?'已連上':'還沒連上');
+      }).catch(function(){ out.textContent='還沒連上（請先開啟助手程式）'; });
     });
     p.querySelector('#cache-clear').addEventListener('click',function(){
       var keys=T.cacheKeys(store());
       keys.forEach(function(k){ localStorage.removeItem(k); });
-      p.querySelector('#cache-msg').textContent='已清除 '+keys.length+' 個快取鍵，重新整理後重新載入資料';
+      p.querySelector('#cache-msg').textContent='已清除 '+keys.length+' 項暫存資料，重新整理後會重新載入';
       summary();
     });
     p.querySelectorAll('[data-reset]').forEach(function(b){
       b.addEventListener('click',function(){
         var keys=T.keysForReset(store(),b.dataset.reset);
-        if(!keys.length){ p.querySelector('#reset-msg').textContent='此範圍無已存設定'; return; }
+        if(!keys.length){ p.querySelector('#reset-msg').textContent='這部分沒有已存的設定'; return; }
         if(!confirm('重置將刪除 '+keys.length+' 項設定，確定？')) return;
         keys.forEach(function(k){ localStorage.removeItem(k); });
         p.querySelector('#reset-msg').textContent='已重置 '+keys.length+' 項，重新整理生效';
@@ -2070,7 +2069,7 @@ var D=window.LolData,C=window.LolCoach;
       var root=document.createElement('div'); root.id='opgg-aux-root';
       root.style.cssText='max-width:560px;margin:16px auto;padding:0 12px';
       root.innerHTML='<h2 style="margin:8px 0">OP.GG 輔助視窗</h2>'
-        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-16-65）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
+        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-16-66）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
       document.body.appendChild(root);
       cp=root;
     } else if(auxMode){ cp=document.getElementById('opgg-aux-root'); }
@@ -2171,10 +2170,10 @@ var D=window.LolData,C=window.LolCoach;
     if(!auxMode && sp && !document.getElementById('opgg-settings')){
       var s=document.createElement('div'); s.className='card'; s.id='opgg-settings';
       s.innerHTML='<h3>OP.GG 數據來源設定</h3>'
-        +'<label class="toggle"><span>預設伺服器（region，空白=OP.GG 預設）</span><input id="opgg-region" value="'+esc(cfg('region',''))+'"></label>'
-        +'<label class="toggle"><span>預設牌位（tier，空白=預設）</span><input id="opgg-tier" value="'+esc(cfg('tier',''))+'"></label>'
-        +'<p><button class="btn" id="opgg-clear">清除 OP.GG 快取</button></p>'
-        +'<p class="sub">快取 6 小時、請求間隔 2 秒、失敗退避重試；不繞過登入或存取控制。政策來源：OP.GG Help Center。</p>';
+        +'<label class="toggle"><span>預設伺服器（留空＝OP.GG 預設）</span><input id="opgg-region" value="'+esc(cfg('region',''))+'"></label>'
+        +'<label class="toggle"><span>預設牌位（留空＝預設）</span><input id="opgg-tier" value="'+esc(cfg('tier',''))+'"></label>'
+        +'<p><button class="btn" id="opgg-clear">清除 OP.GG 暫存資料</button></p>'
+        +'<p class="sub">資料存 6 小時、慢慢查不造成負擔；不繞過登入或限制。來源：OP.GG 官方說明。</p>';
       sp.appendChild(s);
       $('opgg-region').addEventListener('change',function(){ localStorage.setItem('opgg:region',this.value.trim()); });
       $('opgg-tier').addEventListener('change',function(){ localStorage.setItem('opgg:tier',this.value.trim()); });
@@ -2218,4 +2217,43 @@ var D=window.LolData,C=window.LolCoach;
       });
     }
   },2000);
+})();
+
+// v66 settings/automation tidy: every checkbox toggle gets the same
+// 開/關 pill (synced even when changed programmatically), and any
+// change on the settings/automation pages shows a 已儲存 toast so
+// silent saves (voice, OP.GG defaults, marks...) give feedback.
+(function(){
+  var toast=null, toastTimer=null;
+  function showSaved(){
+    if(!toast){
+      toast=document.createElement('div'); toast.id='saved-toast';
+      toast.textContent='已儲存'; document.body.appendChild(toast);
+    }
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(function(){ toast.classList.remove('show'); },1400);
+  }
+  function decorate(){
+    ['page-settings','page-auto'].forEach(function(pid){
+      var page=$(pid); if(!page) return;
+      page.querySelectorAll('label.toggle input[type="checkbox"]').forEach(function(c){
+        var pill=c.parentNode.querySelector('.toggle-state');
+        if(!pill){
+          pill=document.createElement('span'); pill.className='toggle-state';
+          c.parentNode.insertBefore(pill,c);
+        }
+        pill.textContent=c.checked?'開':'關';
+        pill.classList.toggle('on',!!c.checked);
+      });
+    });
+  }
+  ['page-settings','page-auto'].forEach(function(pid){
+    var page=$(pid); if(!page) return;
+    page.addEventListener('change',function(e){
+      decorate();
+      if(e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) showSaved();
+    });
+  });
+  decorate(); setInterval(decorate,1500);
 })();

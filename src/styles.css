@@ -415,3 +415,26 @@ body.light .win-trail{color:#52657d}
 body.light .win-lead-blue{color:#1565c0}
 body.light .win-lead-red{color:#c62828}
 body.light .q-state{color:#2e4059}
+
+/* v66 settings/automation tidy: emergency stop red + pinned to the
+   top of both pages; every toggle gets the same 開/關 pill; settings
+   and automation pages use the full centred column width (inputs no
+   longer squeezed narrow); 已儲存 toast feedback on change. */
+#page-settings,#page-auto{max-width:1020px;width:100%;margin:0 auto}
+#page-settings>.card,#page-auto>.card{width:100%;box-sizing:border-box}
+.emergency-row{margin:0 0 10px}
+.btn.emergency-stop{background:#b91c1c;color:#fff;border:2px solid #f87171;font-weight:900;font-size:16px;padding:10px 22px;border-radius:10px}
+.btn.emergency-stop:hover{background:#dc2626}
+#page-settings label.toggle,#page-auto label.toggle{gap:12px}
+#page-settings label.toggle>span:first-child,#page-auto label.toggle>span:first-child{flex:1 1 auto;min-width:0}
+#page-settings label.toggle input:not([type="checkbox"]):not([type="range"]),
+#page-auto label.toggle input:not([type="checkbox"]):not([type="range"]),
+#page-settings label.toggle select,#page-auto label.toggle select{min-width:220px;max-width:100%}
+#page-settings input[type="checkbox"],#page-auto input[type="checkbox"]{width:22px;height:22px;flex:0 0 auto;cursor:pointer}
+.toggle-state{flex:0 0 auto;font-size:12px;font-weight:900;padding:2px 10px;border-radius:999px;background:rgba(127,150,180,.25);color:#d7e2f0}
+.toggle-state.on{background:#047857;color:#ecfdf5}
+body.light .toggle-state{color:#2e4059}
+body.light .toggle-state.on{color:#ecfdf5}
+#saved-toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(16px);background:#047857;color:#ecfdf5;font-weight:900;font-size:15px;padding:9px 26px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:.18s;z-index:10000}
+#saved-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media(max-width:760px){#page-settings label.toggle input:not([type="checkbox"]):not([type="range"]),#page-settings label.toggle select{min-width:140px}}
