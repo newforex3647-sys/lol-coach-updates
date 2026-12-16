@@ -332,3 +332,21 @@ main{margin-left:auto!important;margin-right:auto!important}
 .counter-icon img{width:48px!important;height:48px!important}
 .ingame-champ-empty{width:64px;height:64px}
 .lane-champ-empty{width:80px;height:80px}
+
+/* v62 champ-select right half was blank (Duke): matchup area fills
+   the full width and stays centred; counter icons use the right
+   side instead of leaving it empty. Waiting lanes (no enemy pick
+   yet) span one centred column — no empty right column. Picked
+   lanes split the width between matchup (left/centre) and the
+   advantage/disadvantage board (right), icons spread to fill it. */
+#lane-panel{width:100%;box-sizing:border-box}
+#lane-matchups{max-width:none;width:100%;margin:0 auto}
+.lane-matchup{width:100%;max-width:none;box-sizing:border-box}
+.lane-matchup.lane-solo{grid-template-columns:minmax(0,1fr);justify-content:center}
+.lane-matchup.lane-solo .lane-header{width:min(680px,100%);max-width:680px;margin:0 auto;grid-template-columns:minmax(0,1fr) 140px minmax(0,1fr)}
+.lane-matchup.lane-with-board{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);column-gap:14px}
+.lane-matchup.lane-with-board .lane-header{width:100%;max-width:none;margin:0 auto}
+.lane-matchup .counter-board{width:100%;min-width:0}
+.lane-matchup .counter-row{width:100%;box-sizing:border-box}
+.lane-matchup .counter-icons{flex:1 1 auto;min-width:0;justify-content:space-evenly}
+@media(max-width:1150px){.lane-matchup.lane-with-board{grid-template-columns:minmax(0,1fr)}.lane-matchup .counter-icons{flex-wrap:wrap;justify-content:center}}
