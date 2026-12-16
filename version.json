@@ -1,13 +1,13 @@
 {
-  "version": "2026-12-16-51",
+  "version": "2026-12-16-52",
   "repo": "newforex3647-sys/lol-coach-updates",
   "branch": "main",
   "publisher": "localfirsttools",
   "channel": "stable",
-  "generatedAt": "2026-12-16T04:47:55.307Z",
+  "generatedAt": "2026-12-16T04:53:18.905Z",
   "files": {
-    "index.html": "2bda2f275f2b686542821de0621807ba3dab3fba1716375024c789446f1c79b9",
-    "src/app.js": "76593eba82c54fe4c247a77631a48619c5f7040f08ae26b86754b7671ac390c2",
+    "index.html": "e946cf898fef36d11a23e3ef183afa84fe759c78f8142717d6e0a103d3d44cf6",
+    "src/app.js": "4e7f108316d5aefd309645c4d60fcad1a3cbc70e9c9f89fe829a4d080b1f9591",
     "src/companion.js": "060ee73ca09e91f795e315210a973ad7639e0a213c0e0270d1263d9fcd75c1db",
     "src/reminders.js": "909aecc91a120ab9a0b698029a058c7dcddc8a62cb76c4bf1161ffe8824c5a13",
     "src/lcu.js": "44473d38b5db76e1b997b53fb0749067f1bc0f3e3c890a8d02fb28727421dcda",
@@ -20,6 +20,6 @@
     "src/personal.js": "dabac222051608d2ef27c95ba769e2aab3f1ab246a8dec370c9a6ed259c39d91",
     "src/opgg.js": "911709eb5751e9be25b20b0af71fb283a29f113cdd54431930018454ddfcb834",
     "src/voice.js": "b33a9fb694021dab3ade40b43c1ff761ee8f179afb01dd366b601f7d18e92859",
-    "src/styles.css": "6dd653dcde963a02ac367bf3e7d8b680e120c330ddc1b86ca9b6b3b72623d294"
+    "src/styles.css": "6ac0c94ca34453d2f86231cf0b38d1450ed1364221917ed2f3c408b111c873dc"
   }
 }
