@@ -291,3 +291,15 @@ main{max-width:1100px;margin:0 auto;width:100%}
 .ingame-label{font-size:12px;font-weight:700;color:#bccadb;line-height:1.25}
 .ingame-values{font-size:18px;font-weight:900;line-height:1.2}
 .ingame-vs{color:#bccadb;font-size:13px;font-weight:700}
+
+/* v59 home five-lane layout centred (Duke: 置中一點): one centred
+   content column, symmetric left/right whitespace. Portrait sizes
+   unchanged (in-game 80px, lane 96px, counter 56px). */
+main{margin-left:auto!important;margin-right:auto!important}
+#page-home{max-width:1020px;width:100%;margin:0 auto}
+#page-home>.card,#page-home>.quick{margin-left:auto;margin-right:auto}
+#ingame-panel,#lane-panel{max-width:1020px;margin-left:auto;margin-right:auto}
+#ingame-cards{max-width:960px;margin:0 auto}
+.ingame-row{grid-template-columns:minmax(0,1fr) 150px minmax(0,1fr);max-width:960px;width:100%;margin:3px auto;justify-content:center}
+#lane-matchups{max-width:1000px;margin:0 auto}
+.lane-matchup{max-width:1000px;margin:0 auto;justify-content:center}
