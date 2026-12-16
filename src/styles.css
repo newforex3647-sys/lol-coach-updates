@@ -243,5 +243,6 @@ main{max-width:1100px;margin:0 auto;width:100%}
 .lane-center{text-align:center;line-height:1.5}
 .lane-name{color:#fbbf24;font-weight:900;font-size:14px;letter-spacing:3px}
 .lane-win{color:#fbbf24;font-weight:900;font-size:19px}
+.lane-src{color:#94a3b8;font-size:11px;font-weight:700;line-height:1.3}
 .lane-wait{color:#94a3b8;font-weight:700;font-size:14px}
 .ingame-champ-icon{width:64px;height:64px;flex:0 0 auto}

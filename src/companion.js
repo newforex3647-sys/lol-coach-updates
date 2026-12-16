@@ -377,6 +377,60 @@
     });
     return out;
   }
+  // Champ-select lane win% (v55): OP.GG direct counter data first.
+  // counterData is the ENEMY champion's OP.GG page: its weak/strong
+  // lists carry the enemy's lane win rate vs each listed champion, so
+  // my win% = 100 - that number. No direct sample -> blend the stat
+  // estimate with the enemy's OP.GG overall win rate (labelled mixed);
+  // no OP.GG at all -> labelled estimate only. Never fake OP.GG.
+  function champSelectLaneWin(mc, tc, counterData){
+    function clamp(v,lo,hi){ return Math.max(lo,Math.min(hi,v)); }
+    function norm(v){ return String(v||'').toLowerCase().replace(/[^a-z0-9]/g,''); }
+    var estimate=null;
+    if(mc&&tc&&mc.stats&&tc.stats&&mc.info&&tc.info)
+      estimate=clamp(Math.round(50+((mc.stats.attackrange||0)-(tc.stats.attackrange||0))/40
+        +((mc.info.attack+mc.info.defense+mc.info.magic)
+          -(tc.info.attack+tc.info.defense+tc.info.magic))*0.7
+        +((mc.stats.hp||0)-(tc.stats.hp||0))/120),35,65);
+    var d=counterData===undefined?null:counterData;
+    if(mc&&d){
+      var all=(d.weakAgainstDetail||[]).concat(d.strongAgainstDetail||[]);
+      var hit=all.find(function(x){ return x.winRate!=null &&
+        (norm(x.id)===norm(mc.id)||norm(x.name)===norm(mc.id)||norm(x.name)===norm(mc.name)); });
+      if(hit) return { win:Math.round((100-hit.winRate)*10)/10, source:'opgg',
+        games:hit.games||null, label:'OP.GG 對線'+(hit.games?' '+hit.games+' 場':'') };
+    }
+    if(d&&d.winRate!=null){
+      var overall=100-d.winRate;
+      if(estimate!=null) return { win:Math.round((estimate+overall)/2*10)/10,
+        source:'mixed', games:d.sampleGames||null,
+        label:'OP.GG 整體勝率＋估算' };
+      return { win:Math.round(overall*10)/10, source:'opgg-overall',
+        games:d.sampleGames||null, label:'OP.GG 對方整體勝率推估' };
+    }
+    if(estimate!=null) return { win:estimate, source:'estimate', games:null,
+      label:d===null?'估算（OP.GG 讀取中）':'估算（無 OP.GG 數據）' };
+    return null;
+  }
+  // Team win% from the five lanes (v55): each lane's delta from 50
+  // contributes 1/5, scaled by confidence (OP.GG sample size; mixed /
+  // overall / estimate get fixed lower confidence). One known lane
+  // already moves the team figure off 50:50; unknown lanes stay neutral
+  // instead of being invented.
+  function teamWinFromLanes(lanes){
+    var conf={ 'opgg':null, 'mixed':0.45, 'opgg-overall':0.35, 'estimate':0.3 };
+    var delta=0, known=0, opgg=0;
+    (lanes||[]).forEach(function(l){
+      if(!l||l.win==null) return;
+      var c=l.source==='opgg'
+        ? (l.games?l.games/(l.games+100):0.5)
+        : (conf[l.source]!=null?conf[l.source]:0.3);
+      delta+=c*(l.win-50)/5; known++;
+      if(l.source==='opgg'||l.source==='mixed'||l.source==='opgg-overall') opgg++;
+    });
+    var win=Math.max(35,Math.min(65,Math.round(50+delta)));
+    return { win:win, known:known, opggLanes:opgg };
+  }
   function compScore(team){
     // Simple heuristic: frontline + magic + marksman + engage presence.
     var names = team.map(function(p){return p.championName;});
@@ -386,6 +440,7 @@
   }
   var api = { snapshot:snapshot, commentary:commentary, answerLive:answerLive,
     inferEnemyLane:inferEnemyLane, assignEnemyLanes:assignEnemyLanes, compScore:compScore,
+    champSelectLaneWin:champSelectLaneWin, teamWinFromLanes:teamWinFromLanes,
     lanePicks:lanePicks,
     matchupAdvice:matchupAdvice,
     guideFor:guideFor,
