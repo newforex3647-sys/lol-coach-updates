@@ -219,24 +219,24 @@ main{max-width:1100px;margin:0 auto;width:100%}
    of home, one screen, no scrolling during the ~15s pick window.
    Advantage/disadvantage icon rows sit side by side, icons smaller. */
 #lane-panel{margin-bottom:6px}
-#lane-matchups{max-width:900px}
+#lane-matchups{max-width:1100px}
 .lane-matchup{padding:3px 0 5px}
 .lane-matchup .split-bar{height:6px;margin:2px 0}
 .counter-board{grid-template-columns:1fr 1fr;gap:6px;margin:3px 0}
 .counter-row{gap:6px;padding:3px 6px;border-radius:8px}
 .counter-label{flex:0 0 34px;font-size:12px}
-.counter-icons{gap:4px;flex-wrap:nowrap;overflow:hidden}
-.counter-icon{width:38px;height:38px;border-radius:7px;flex:0 0 auto}
-.counter-icon img{width:34px;height:34px;border-radius:5px}
+.counter-icons{gap:4px;flex-wrap:wrap;overflow:visible}
+.counter-icon{width:48px;height:48px;border-radius:9px;flex:0 0 auto}
+.counter-icon img{width:44px;height:44px;border-radius:7px}
 @media(max-width:900px){.counter-board{grid-template-columns:1fr}}
 
-/* v53 bigger champ-select matchup portraits: recognize picks without reading */
+/* v54 much bigger portraits (Duke: v53 not visibly bigger): lane 72px, counter 44px */
 .lane-header{display:grid;grid-template-columns:minmax(0,300px) 128px minmax(0,300px);justify-content:center;align-items:center;gap:10px;margin:2px auto;max-width:790px}
 .lane-side{display:flex;align-items:center;gap:8px;font-weight:700;min-width:0}
 .lane-side.mine{justify-content:flex-end;color:#4da3ff;text-align:right}
 .lane-side.theirs{justify-content:flex-start;color:#ff6b6b;text-align:left}
 .lane-champ-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lane-champ-icon{width:56px;height:56px;border-radius:8px;flex:0 0 auto;display:block;object-fit:cover;border:2px solid transparent}
+.lane-champ-icon{width:72px;height:72px;border-radius:10px;flex:0 0 auto;display:block;object-fit:cover;border:2px solid transparent}
 .lane-champ-icon.mine{border-color:#4da3ff}
 .lane-champ-icon.theirs{border-color:#ff6b6b}
 .lane-champ-empty{display:inline-flex;align-items:center;justify-content:center;background:rgba(127,150,180,.18);color:#94a3b8;border-color:rgba(127,150,180,.45);font-weight:800}
@@ -244,3 +244,4 @@ main{max-width:1100px;margin:0 auto;width:100%}
 .lane-name{color:#fbbf24;font-weight:900;font-size:14px;letter-spacing:3px}
 .lane-win{color:#fbbf24;font-weight:900;font-size:19px}
 .lane-wait{color:#94a3b8;font-weight:700;font-size:14px}
+.ingame-champ-icon{width:64px;height:64px;flex:0 0 auto}
