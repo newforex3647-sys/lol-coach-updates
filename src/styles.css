@@ -438,3 +438,24 @@ body.light .toggle-state.on{color:#ecfdf5}
 #saved-toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(16px);background:#047857;color:#ecfdf5;font-weight:900;font-size:15px;padding:9px 26px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:.18s;z-index:10000}
 #saved-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 @media(max-width:760px){#page-settings label.toggle input:not([type="checkbox"]):not([type="range"]),#page-settings label.toggle select{min-width:140px}}
+
+/* v67 champ select: advantage/disadvantage heroes on BOTH sides —
+   left board = our champion, centre = matchup header, right board =
+   enemy champion (each side falls back to version-strong picks
+   until that side locks). Counter icons smaller (40->32px) so the
+   two boards stay distinct and one screen still fits. */
+.lane-matchup.lane-with-board{grid-template-columns:minmax(0,1fr) minmax(300px,.92fr) minmax(0,1fr);column-gap:10px;align-items:center}
+.lane-matchup.lane-with-board .lane-header{grid-template-columns:minmax(0,1fr) 104px minmax(0,1fr)}
+.counter-board.mine{border-left:3px solid #4da3ff;padding-left:6px}
+.counter-board.theirs{border-right:3px solid #ff6b6b;padding-right:6px}
+.counter-title{font-weight:900;font-size:13px;text-align:center;line-height:1.25}
+.counter-board.mine .counter-title{color:#4da3ff}
+.counter-board.theirs .counter-title{color:#ff6b6b}
+.counter-pick{min-width:54px}
+.counter-pick .counter-icon{width:36px;height:36px}
+.counter-pick .counter-icon img{width:32px!important;height:32px!important}
+.counter-name{font-size:11px}
+.counter-meta{font-size:10px}
+.counter-board,.strong-board{min-height:112px}
+.strong-pick{min-width:62px}
+@media(max-width:1150px){.lane-matchup.lane-with-board{grid-template-columns:minmax(0,1fr)}}

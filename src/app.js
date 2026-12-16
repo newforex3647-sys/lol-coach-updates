@@ -187,7 +187,7 @@ $('page-settings').innerHTML='<div class="card"><h3>模組與安全控制</h3>'
   ensureBar(); setInterval(ensureBar,2000);
   function render(){
     var c=SNAP.champions.find(function(x){return x.id===$('detail-sel').value;}); if(!c)return;
-    $('detail-out').innerHTML='<p><img src="'+esc(c.icon)+'" width="40" height="40" style="border-radius:8px;vertical-align:-12px"> <strong>'+esc(c.name)+'</strong> '+esc(c.title)+' · '+esc(c.tags.join(' / '))+'</p>'
+    $('detail-out').innerHTML='<p><img src="'+esc(c.icon)+'" width="32" height="32" style="border-radius:8px;vertical-align:-12px"> <strong>'+esc(c.name)+'</strong> '+esc(c.title)+' · '+esc(c.tags.join(' / '))+'</p>'
      +'<p><strong>被動「'+esc(c.passive.name)+'」</strong>：'+esc(c.passive.description)+'</p>'
      +c.spells.map(function(s,i){return '<p><strong>'+'QWER'[i]+'「'+esc(s.name)+'」</strong>（冷卻 '+esc(s.cooldownBurn)+' · 消耗 '+esc(s.costBurn)+' · 距離 '+esc(s.rangeBurn)+'）：'+esc(s.description)+'</p>';}).join('');
   }
@@ -1149,28 +1149,29 @@ window.__speakBroadcast=function(text,force){
   home.insertBefore(panel, home.firstChild.nextSibling);
   // OP.GG counter data, cached per champion+lane (core also caches 6h).
   var counterCache={};
-  function counterHtml(enemyChamp, lane, myChamp, compact){
-    var key=enemyChamp.id+'|'+lane;
+  function counterHtml(champ, lane, otherChamp, compact, side){
+    side=side==='mine'?'mine':'theirs';
+    var key=champ.id+'|'+lane;
     var d=counterCache[key];
     if(d===undefined){
       counterCache[key]=null;
-      fetch('/opgg/champion?champion='+encodeURIComponent(enemyChamp.id)+'&lane='+encodeURIComponent(lane))
+      fetch('/opgg/champion?champion='+encodeURIComponent(champ.id)+'&lane='+encodeURIComponent(lane))
         .then(function(r){return r.json();})
         .then(function(x){ counterCache[key]=x||false; refresh(); if(window.__laneCounterRefresh) window.__laneCounterRefresh(); })
         .catch(function(){ counterCache[key]=false; });
-      return compact?'<div class="counter-board counter-placeholder"><p class="sub" style="margin:2px 0">優劣勢讀取中…</p></div>':'<p class="sub">讀取 OP.GG 克制資料中…</p>';
+      return compact?'<div class="counter-board counter-placeholder '+side+'"><p class="sub" style="margin:2px 0">'+(side==='mine'?'我方':'敵方')+'優劣勢讀取中…</p></div>':'<p class="sub">讀取 OP.GG 克制資料中…</p>';
     }
     if(!d||(!((d.weakAgainstDetail||[]).length)&&!((d.strongAgainstDetail||[]).length)))
-      return compact?'<div class="counter-board counter-placeholder"><p class="sub" style="margin:2px 0">OP.GG 優劣勢讀不到，不編造數字。</p></div>':'<p class="sub">OP.GG 克制資料讀不到，先看版本強勢推薦；不編造數字。</p>';
+      return compact?'<div class="counter-board counter-placeholder '+side+'"><p class="sub" style="margin:2px 0">'+(side==='mine'?'我方':'敵方')+' OP.GG 優劣勢讀不到，不編造數字。</p></div>':'<p class="sub">OP.GG 克制資料讀不到，先看版本強勢推薦；不編造數字。</p>';
     var src='<p class="sub">來源：OP.GG'+(d.patch?'（'+esc(d.patch)+'）':'')+'，取得 '+esc((d.fetchedAt||'').slice(0,16).replace('T',' '))+'</p>';
-    if(compact) return counterBoard(d,enemyChamp);
-    if(myChamp){
+    if(compact) return counterBoard(d,champ,side);
+    if(otherChamp){
       var all=(d.weakAgainstDetail||[]).concat(d.strongAgainstDetail||[]);
-      var hit=all.find(function(x){return x.name===myChamp.id||x.name===myChamp.name;});
-      if(hit) return '<p style="font-size:18px;font-weight:800">OP.GG 對線勝率：'+esc(enemyChamp.name)+' 對 '+esc(myChamp.name)+' '+hit.winRate+'%（'+hit.games+' 場）→ '+esc(myChamp.name)+' '+(hit.winRate<50?'佔優':'劣勢')+'</p>'+counterBoard(d,enemyChamp)+src;
-      return '<p class="sub">OP.GG 樣本裡沒有 '+esc(myChamp.name)+' 的直接對線數據，以下為相對優劣勢參考。</p>'+counterBoard(d,enemyChamp)+src;
+      var hit=all.find(function(x){return x.name===otherChamp.id||x.name===otherChamp.name;});
+      if(hit) return '<p style="font-size:18px;font-weight:800">OP.GG 對線勝率：'+esc(champ.name)+' 對 '+esc(otherChamp.name)+' '+hit.winRate+'%（'+hit.games+' 場）→ '+esc(otherChamp.name)+' '+(hit.winRate<50?'佔優':'劣勢')+'</p>'+counterBoard(d,champ,side)+src;
+      return '<p class="sub">OP.GG 樣本裡沒有 '+esc(otherChamp.name)+' 的直接對線數據，以下為相對優劣勢參考。</p>'+counterBoard(d,champ,side)+src;
     }
-    return '<p><strong>'+esc(enemyChamp.name)+' 相對優劣勢</strong>（滑鼠移到圖示看名稱）：</p>'+counterBoard(d,enemyChamp)+src;
+    return '<p><strong>'+esc(champ.name)+' 相對優劣勢</strong>（滑鼠移到圖示看名稱）：</p>'+counterBoard(d,champ,side)+src;
   }
   function champByOpggName(name){
     if(!SNAP) return null;
@@ -1179,33 +1180,44 @@ window.__speakBroadcast=function(text,force){
     var key=alias[norm(name)]||norm(name);
     return SNAP.champions.find(function(y){return norm(y.id)===key;})||null;
   }
-  function counterIcons(list,cls){
+  function counterIcons(list,cls,metaPrefix){
     // v64: top 3 per side only, name + win rate as small text under
     // the icon (no hover needed); missing icon keeps a ? placeholder
     // so the row never collapses or shifts.
     return (list||[]).slice(0,3).map(function(x){
       var c=champByOpggName(x.name);
       var name=c?c.name:x.name;
-      var label=name+'｜對方對線勝率 '+x.winRate+'%（'+x.games+' 場）';
+      var label=name+'｜'+(metaPrefix||'對方')+'對線勝率 '+x.winRate+'%（'+x.games+' 場）';
       var icon=c
         ? '<span class="counter-icon '+cls+'"><img src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/'+c.id+'.png" alt="'+esc(c.name)+'" width="40" height="40" onerror="this.parentNode.classList.add(\'counter-missing\');this.remove()"></span>'
         : '<span class="counter-icon '+cls+' counter-missing" aria-hidden="true"></span>';
       return '<span class="counter-pick" title="'+esc(label)+'" aria-label="'+esc(label)+'">'+icon
         +'<span class="counter-name">'+esc(name)+'</span>'
-        +'<span class="counter-meta">對方 '+x.winRate+'%</span></span>';
+        +'<span class="counter-meta">'+(metaPrefix||'對方')+' '+x.winRate+'%</span></span>';
     }).join('');
   }
-  function counterBoard(d,enemyChamp){
+  function counterBoard(d,champ,side){
+    // v67: both sides get their own board. OP.GG lists carry THIS
+    // champion's lane win rate vs each listed hero: weakAgainst =
+    // this champ loses, strongAgainst = this champ wins.
+    // Left (mine): good = heroes I beat, bad = heroes that beat me.
+    // Right (theirs): good = heroes that beat the enemy (good picks
+    // for us), bad = heroes the enemy beats. Meta % is labelled with
+    // whose win rate it is so the two boards never confuse.
     var weak=(d.weakAgainstDetail||[]).slice().sort(function(a,b){return a.winRate-b.winRate;});
     var strong=(d.strongAgainstDetail||[]).slice().sort(function(a,b){return b.winRate-a.winRate;});
-    return '<div class="counter-board">'
-      +'<div class="counter-row"><span class="counter-label good">優勢<br><small>克制他</small></span><span class="counter-icons">'+counterIcons(weak,'good')+'</span></div>'
-      +'<div class="counter-row"><span class="counter-label bad">劣勢<br><small>被他克制</small></span><span class="counter-icons">'+counterIcons(strong,'bad')+'</span></div>'
+    var mine=side==='mine';
+    var good=mine?strong:weak, bad=mine?weak:strong;
+    var prefix=mine?'我方':'對方';
+    return '<div class="counter-board '+(mine?'mine':'theirs')+'">'
+      +'<div class="counter-title">'+(mine?'我方':'敵方')+' '+esc(champ.name)+' 優劣勢</div>'
+      +'<div class="counter-row"><span class="counter-label good">優勢<br><small>'+(mine?'我克制':'克制他')+'</small></span><span class="counter-icons">'+counterIcons(good,'good',prefix)+'</span></div>'
+      +'<div class="counter-row"><span class="counter-label bad">劣勢<br><small>'+(mine?'克制我':'被他克制')+'</small></span><span class="counter-icons">'+counterIcons(bad,'bad',prefix)+'</span></div>'
       +'</div>';
   }
   window.__counterHtml=counterHtml;
-  window.__counterData=function(enemyChamp,lane){
-    return counterCache[enemyChamp.id+'|'+lane]; };
+  window.__counterData=function(champ,lane){
+    return counterCache[champ.id+'|'+lane]; };
   function refresh(){
     window.LolLcu.get('/champ-select').then(function(session){
       var byKey={}; if(SNAP)SNAP.champions.forEach(function(c){byKey[String(c.key)]=c;});
@@ -1360,7 +1372,7 @@ var D=window.LolData,C=window.LolCoach;
       return champs.find(function(c){return c.name===n;})||null;
     }).filter(Boolean);
   }
-  function strongBoard(lane,excluded){
+  function strongBoard(lane,excluded,title){
     var cands=strongCandidatesFor(lane);
     var dataById={};
     cands.forEach(function(c){
@@ -1368,7 +1380,7 @@ var D=window.LolData,C=window.LolCoach;
       dataById[c.id]=(st&&st.__fetching&&!st.ok)?undefined:st; });
     var rows=window.LolCompanion.rankStrongPicks(cands,dataById,excluded);
     if(!rows.length)
-      return '<div class="strong-board"><div class="strong-title">版本強勢推薦</div>'
+      return '<div class="strong-board"><div class="strong-title">'+esc(title||'版本強勢推薦')+'</div>'
         +'<p class="sub" style="margin:2px 0">候選已被 Ban／選走。</p></div>';
     var anyData=rows.some(function(r){return r.hasData;});
     var anyLoading=rows.some(function(r){return r.loading;});
@@ -1386,7 +1398,7 @@ var D=window.LolData,C=window.LolCoach;
         +'<span class="strong-name">'+esc(r.name)+'</span>'
         +'<span class="strong-meta">'+meta+'</span></span>';
     }).join('');
-    return '<div class="strong-board"><div class="strong-title">版本強勢推薦'
+    return '<div class="strong-board"><div class="strong-title">'+esc(title||'版本強勢推薦')
       +'<small>候選編輯精選 · Tier/勝率 OP.GG'
       +(patch?(' '+esc(patch)):'')
       +(at?(' · 取得 '+esc(String(at).slice(0,16).replace('T',' '))):'')
@@ -1428,7 +1440,8 @@ var D=window.LolData,C=window.LolCoach;
         return (me&&b[0]===me.position?1:0)-(me&&a[0]===me.position?1:0); });
       fetchOrder.forEach(function(p){
         var theirs=assigned.find(function(x){return x.position===p[0]&&x.championId;});
-        if(theirs) return;
+        var mineP=s.myTeam.find(function(x){return x.position===p[0]&&x.championId;});
+        if(theirs&&mineP) return;
         strongCandidatesFor(p[0]).forEach(function(c){
           if(excluded.indexOf(c.name)<0) fetchStrong(c,p[0]); });
       });
@@ -1437,18 +1450,27 @@ var D=window.LolData,C=window.LolCoach;
         var theirs=assigned.find(function(x){return x.position===p[0]&&x.championId;});
         var mc=(mine&&mine.championId)?byKey[String(mine.championId)]:null;
         var tc=(theirs&&theirs.championId)?byKey[String(theirs.championId)]:null;
+        // v67: left AND right both show advantage/disadvantage
+        // heroes — each side independently: picked -> that champion's
+        // OP.GG counter board; not picked yet -> version-strong
+        // recommendations for that side.
+        var leftBoard=mc
+          ? (window.__counterHtml?window.__counterHtml(mc,p[0],tc,true,'mine')
+             :'<p class="sub">我方優劣勢載入中…</p>')
+          : strongBoard(p[0],excluded,'我方版本強勢推薦');
+        var rightBoard=tc
+          ? (window.__counterHtml?window.__counterHtml(tc,p[0],mc,true,'theirs')
+             :'<p class="sub">敵方優劣勢載入中…</p>')
+          : strongBoard(p[0],excluded,'敵方版本強勢推薦');
         if(!tc)
-          // Enemy not picked yet: version-strong recommendations fill
-          // the right side; once they pick, counter board replaces it.
           return '<div class="lane-matchup lane-with-board" data-lane="'+p[0]+'">'
+            +leftBoard
             +'<div class="lane-header">'
             +laneSide(mc,'mine','我方未選')
             +'<div class="lane-center"><div class="lane-name">'+p[1]+'</div>'
             +'<div class="lane-wait">等待對方選角</div></div>'
             +laneSide(null,'theirs','對方未選')
-            +'</div>'+strongBoard(p[0],excluded)+'</div>';
-        var board=window.__counterHtml?window.__counterHtml(tc,p[0],mc,true)
-          :'<p class="sub">優劣勢圖示載入中…</p>';
+            +'</div>'+rightBoard+'</div>';
         var cdata=window.__counterData?window.__counterData(tc,p[0]):undefined;
         var res=window.LolCompanion.champSelectLaneWin(mc,tc,
           cdata===undefined?null:cdata);
@@ -1461,7 +1483,7 @@ var D=window.LolData,C=window.LolCoach;
           +(res?'<div class="lane-src">'+esc(res.label)+'</div>':'')+'</div>'
           +laneSide(tc,'theirs','對方未選')
           +(win!=null?'<div class="split-bar" style="grid-column:1/4"><i class="sb-blue" style="width:'+win+'%"></i><i class="sb-red" style="width:'+(100-win)+'%"></i></div>':'')+'</div>';
-        return '<div class="lane-matchup lane-with-board" data-lane="'+p[0]+'">'+header+board+'</div>';
+        return '<div class="lane-matchup lane-with-board" data-lane="'+p[0]+'">'+leftBoard+header+rightBoard+'</div>';
       }).join('');
       var team=window.LolCompanion.teamWinFromLanes(laneResults);
       var mp=team.win;
@@ -1755,8 +1777,8 @@ var D=window.LolData,C=window.LolCoach;
     $('set-export').addEventListener('click',function(){
       var store={}; for(var i=0;i<localStorage.length;i++){
         var k=localStorage.key(i); store[k]=localStorage.getItem(k); }
-      download('lol-coach-settings-2026-12-16-66.json',
-        JSON.stringify(T.exportSettings(store,'2026-12-16-66'),null,2));
+      download('lol-coach-settings-2026-12-16-67.json',
+        JSON.stringify(T.exportSettings(store,'2026-12-16-67'),null,2));
       $('set-msg').textContent='已匯出（不含密碼類資料）';
     });
     $('set-import').addEventListener('change',function(){
@@ -2069,7 +2091,7 @@ var D=window.LolData,C=window.LolCoach;
       var root=document.createElement('div'); root.id='opgg-aux-root';
       root.style.cssText='max-width:560px;margin:16px auto;padding:0 12px';
       root.innerHTML='<h2 style="margin:8px 0">OP.GG 輔助視窗</h2>'
-        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-16-66）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
+        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-16-67）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
       document.body.appendChild(root);
       cp=root;
     } else if(auxMode){ cp=document.getElementById('opgg-aux-root'); }
