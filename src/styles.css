@@ -269,3 +269,25 @@ main{max-width:1100px;margin:0 auto;width:100%}
 #ingame-cards img.ingame-champ-icon,img.ingame-champ-icon{width:80px!important;height:80px!important;min-width:80px;min-height:80px;object-fit:cover}
 #lane-matchups img.lane-champ-icon,img.lane-champ-icon{width:96px!important;height:96px!important;min-width:96px;min-height:96px;object-fit:cover}
 .counter-icon img{width:56px!important;height:56px!important}
+
+/* v58 in-game five lanes on one screen (support row was cut at 80px
+   portraits): portrait stays 80px, card spacing/text compressed.
+   Card = 80px portrait row + ONE meta line (rank · item value ·
+   recent win-rate) + 3px padding ≈ 104px/lane, 5 lanes ≈ 532px. */
+#ingame-panel{padding:4px 8px;margin-bottom:4px}
+#ingame-panel h3{margin:0;font-size:13px;line-height:1.3}
+.ingame-team{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:2px 14px;font-size:18px;font-weight:900;line-height:1.25;margin:1px 0}
+.ingame-team .sub{font-size:12px;margin-top:0}
+.ingame-team-win{font-size:15px;font-weight:800}
+#ingame-cards .split-bar{height:6px;margin:2px 0 3px}
+.ingame-row{display:grid;grid-template-columns:minmax(0,330px) 150px minmax(0,330px);justify-content:center;gap:6px;align-items:stretch;margin:3px auto;max-width:860px}
+#ingame-cards .card{padding:3px 6px;margin:0;line-height:1.25;text-align:center}
+.ingame-head{font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px;text-align:center}
+.ingame-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.ingame-meta{font-size:12px;color:var(--muted);line-height:1.25;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ingame-center{text-align:center;align-self:center;line-height:1.25;padding:1px 2px}
+.ingame-lane{color:#fbbf24;font-weight:900;font-size:14px;letter-spacing:3px;line-height:1.25}
+.ingame-win{color:#fbbf24;font-weight:900;font-size:22px;line-height:1.2}
+.ingame-label{font-size:12px;font-weight:700;color:#bccadb;line-height:1.25}
+.ingame-values{font-size:18px;font-weight:900;line-height:1.2}
+.ingame-vs{color:#bccadb;font-size:13px;font-weight:700}

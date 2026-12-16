@@ -971,8 +971,8 @@ window.__speakBroadcast=function(text,force){
 (function(){
   var home=$('page-home'); if(!home||!window.LolCompanion) return;
   var panel=document.createElement('div');
-  panel.className='card'; panel.style.marginBottom='14px'; panel.style.display='none';
-  panel.innerHTML='<h3>即時差距</h3><div id="ingame-cards"></div>'; panel.style.marginBottom='6px';
+  panel.className='card'; panel.id='ingame-panel'; panel.style.display='none';
+  panel.innerHTML='<h3>即時差距</h3><div id="ingame-cards"></div>'; panel.style.marginBottom='4px';
   home.insertBefore(panel, home.firstChild.nextSibling);
   var cache={};
   function keyOf(p){ return p.puuid||(p.summonerId?'id'+p.summonerId:'name'+p.name); }
@@ -987,15 +987,16 @@ window.__speakBroadcast=function(text,force){
       ?'<img src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/profileicon/'+me.profileIconId+'.png" width="36" height="36" style="border-radius:50%;vertical-align:middle;margin-right:6px">':'';
     var champIcon='';
     if(SNAP){ var cc=SNAP.champions.find(function(x){return x.name===p.champion;});
-      if(cc) champIcon='<img class="ingame-champ-icon" src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/'+cc.id+'.png" width="80" height="80" style="width:80px;height:80px;border-radius:10px;vertical-align:middle;margin-right:8px">'; }
-    return '<div class="card" style="text-align:center"><div style="font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px;text-align:center">'+champIcon+'<span>'+esc(p.name)+' · '+esc(p.champion)+'</span></div>'
-     +(rank?'<div class="sub">'+esc(rank.tier+' '+rank.division)+' '+rank.lp+'LP</div>':'')
-     +'<div class="sub">裝備價值 '+p.itemValue+'</div>'
-     +(matches.length?'<div class="sub">近 '+matches.length+' 場勝率 '+Math.round(wins/matches.length*100)+'%</div>'
-       +matches.slice(0,0).map(function(m){
-         return '<div class="sub '+(m.result==='W'?'win':'lose')+'">'+(m.result==='W'?'勝':'敗')+' '+esc(m.championName)+' '+m.k+'/'+m.d+'/'+m.a+'</div>';}).join(''):'')
-     +(!rank&&!matches.length
-       ?'<div class="sub">'+(d==='loading'?'牌位與近期戰績讀取中…':'牌位與近期戰績讀不到')+'</div>':'')
+      if(cc) champIcon='<img class="ingame-champ-icon" src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/'+cc.id+'.png" width="80" height="80" style="width:80px;height:80px;border-radius:10px;vertical-align:middle">'; }
+    // v58: rank / item value / recent win-rate on ONE meta line under
+    // the 80px portrait (was three stacked lines; support row was cut).
+    var meta=[];
+    if(rank) meta.push(esc(rank.tier+' '+rank.division)+' '+rank.lp+'LP');
+    meta.push('裝備價值 '+p.itemValue);
+    if(matches.length) meta.push('近 '+matches.length+' 場勝率 '+Math.round(wins/matches.length*100)+'%');
+    else if(!rank) meta.push(d==='loading'?'牌位讀取中…':'牌位讀不到');
+    return '<div class="card ingame-card"><div class="ingame-head">'+champIcon+'<span class="ingame-name">'+esc(p.name)+' · '+esc(p.champion)+'</span></div>'
+     +'<div class="ingame-meta">'+meta.join(' · ')+'</div>'
      +'</div>';
   }
   function refresh(){
@@ -1012,16 +1013,16 @@ window.__speakBroadcast=function(text,force){
       if(!t.order.length&&!t.chaos.length){ panel.style.display='none'; return; }
       panel.style.display='block';
       var an=window.LolCompanion.teamAnalysis(t, live.gameData&&live.gameData.gameTime);
-      $('ingame-cards').innerHTML='<div style="font-size:22px;font-weight:900;margin:2px 0">團隊經濟差 <span style="color:'+(an.goldDiff>=0?'#4da3ff':'#ff6b6b')+'">'+(an.goldDiff>=0?'藍隊 +':'紅隊 +')+Math.abs(an.goldDiff)+'</span> <span class="sub">藍 '+an.orderGold+' vs 紅 '+an.chaosGold+'（裝備價值合計）</span></div>'
-        +'<div style="font-size:16px;font-weight:800;margin:4px 0">團戰勝率估算：<span style="color:#4da3ff">藍隊 '+an.orderWin+'%</span> vs <span style="color:#ff6b6b">紅隊 '+an.chaosWin+'%</span></div>'
+      $('ingame-cards').innerHTML='<div class="ingame-team"><span>團隊經濟差 <span style="color:'+(an.goldDiff>=0?'#4da3ff':'#ff6b6b')+'">'+(an.goldDiff>=0?'藍隊 +':'紅隊 +')+Math.abs(an.goldDiff)+'</span> <span class="sub">藍 '+an.orderGold+' vs 紅 '+an.chaosGold+'</span></span>'
+        +'<span class="ingame-team-win">團戰勝率估算：<span style="color:#4da3ff">藍隊 '+an.orderWin+'%</span> vs <span style="color:#ff6b6b">紅隊 '+an.chaosWin+'%</span></span></div>'
         +'<div class="split-bar"><i class="sb-blue" style="width:'+an.orderWin+'%"></i><i class="sb-red" style="width:'+an.chaosWin+'%"></i></div>'
         +t.order.map(function(p,i){
             var q=t.chaos[i]||{};
             var LANES=['上路','打野','中路','下路','輔助']; var laneLabel=LANES[i]||'';
             var win=window.LolCompanion.laneWinRate(p,q);
-            return '<div style="display:grid;grid-template-columns:minmax(0,330px) 156px minmax(0,330px);justify-content:center;gap:10px;align-items:stretch;margin:6px auto;max-width:860px">'
+            return '<div class="ingame-row">'
               +card(p)
-              +'<div style="text-align:center;align-self:center;line-height:1.5;padding:6px 2px"><div style="color:#fbbf24;font-weight:900;font-size:16px;letter-spacing:3px">'+laneLabel+'</div><div style="color:#fbbf24;font-weight:900;font-size:24px;line-height:1.35">'+win+'% : '+(100-win)+'%</div><div style="font-size:13px;font-weight:700;color:#bccadb;line-height:1.4">目前裝備價值</div><div style="font-size:20px;font-weight:900;line-height:1.35"><span style="color:#4da3ff">'+(p.itemValue||0)+'</span> <span style="color:#bccadb;font-size:14px;font-weight:700">vs</span> <span style="color:#ff6b6b">'+(q.itemValue||0)+'</span></div></div>'
+              +'<div class="ingame-center"><div class="ingame-lane">'+laneLabel+'</div><div class="ingame-win">'+win+'% : '+(100-win)+'%</div><div class="ingame-label">目前裝備價值</div><div class="ingame-values"><span style="color:#4da3ff">'+(p.itemValue||0)+'</span> <span class="ingame-vs">vs</span> <span style="color:#ff6b6b">'+(q.itemValue||0)+'</span></div></div>'
               +(q.name?card(q):'<div class="card">—</div>')+'</div>';
           }).join('');
       // Enemy respawn reminder (visible Live Client info)
@@ -1634,8 +1635,8 @@ var D=window.LolData,C=window.LolCoach;
     $('set-export').addEventListener('click',function(){
       var store={}; for(var i=0;i<localStorage.length;i++){
         var k=localStorage.key(i); store[k]=localStorage.getItem(k); }
-      download('lol-coach-settings-2026-12-16-57.json',
-        JSON.stringify(T.exportSettings(store,'2026-12-16-57'),null,2));
+      download('lol-coach-settings-2026-12-16-58.json',
+        JSON.stringify(T.exportSettings(store,'2026-12-16-58'),null,2));
       $('set-msg').textContent='已匯出（不含 token/密碼類欄位）';
     });
     $('set-import').addEventListener('change',function(){
@@ -1820,7 +1821,7 @@ var D=window.LolData,C=window.LolCoach;
     var T=window.LolTools;
     var p=document.createElement('div'); p.className='card'; p.id='tools-v24';
     p.innerHTML='<h3>工具箱擴充（v24）</h3>'
-      +'<p class="sub">版本 UI 2026-12-16-57・更新來源：GitHub 白名單 repo＋簽核欄位＋SHA-256 雜湊，三者不符不更新。</p>'
+      +'<p class="sub">版本 UI 2026-12-16-58・更新來源：GitHub 白名單 repo＋簽核欄位＋SHA-256 雜湊，三者不符不更新。</p>'
       +'<div id="storage-summary" class="sub"></div>'
       +'<h4>連線診斷</h4><button class="btn" id="conn-diag">檢查核心與客戶端</button> '
       +'<span id="conn-diag-out" class="sub"></span>'
@@ -1946,7 +1947,7 @@ var D=window.LolData,C=window.LolCoach;
       var root=document.createElement('div'); root.id='opgg-aux-root';
       root.style.cssText='max-width:560px;margin:16px auto;padding:0 12px';
       root.innerHTML='<h2 style="margin:8px 0">OP.GG 輔助視窗</h2>'
-        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-16-57）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
+        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-16-58）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
       document.body.appendChild(root);
       cp=root;
     } else if(auxMode){ cp=document.getElementById('opgg-aux-root'); }
