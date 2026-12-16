@@ -246,3 +246,20 @@ main{max-width:1100px;margin:0 auto;width:100%}
 .lane-src{color:#94a3b8;font-size:11px;font-weight:700;line-height:1.3}
 .lane-wait{color:#94a3b8;font-weight:700;font-size:14px}
 .ingame-champ-icon{width:64px;height:64px;flex:0 0 auto}
+
+/* v56 portraits bigger again (Duke: still small): lane 96px,
+   in-game 80px, counter 56px. Counter board moves beside the
+   matchup row (not under it) so five lanes still fit one screen. */
+.lane-champ-icon{width:96px;height:96px;border-radius:12px}
+.ingame-champ-icon{width:80px;height:80px}
+.counter-icon{width:60px;height:60px}
+.counter-icon img{width:56px;height:56px;border-radius:8px}
+.lane-matchup{display:grid;grid-template-columns:500px minmax(0,1fr);align-items:center;column-gap:10px;padding:2px 0 4px}
+.lane-matchup .lane-header{grid-template-columns:minmax(0,1fr) 118px minmax(0,1fr);max-width:none;margin:0;gap:6px}
+.lane-matchup .counter-board{grid-template-columns:1fr;gap:4px;margin:0}
+.lane-matchup .counter-row{padding:2px 6px;gap:5px}
+.lane-matchup .counter-icons{gap:2px;flex-wrap:nowrap}
+.lane-matchup .counter-label{flex:0 0 30px}
+#lane-panel{padding:6px 10px}
+#lane-panel h3{margin:0 0 2px}
+@media(max-width:1150px){.lane-matchup{grid-template-columns:1fr}.lane-matchup .counter-icons{flex-wrap:wrap}}
