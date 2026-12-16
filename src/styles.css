@@ -172,7 +172,7 @@ body.light .card h3{color:#24344a}
 .quick select{font-size:13px!important;padding:4px 6px!important}
 #ingame-cards .card{padding:5px 8px;font-size:13px;line-height:1.4;margin:0}
 #ingame-cards .sub{font-size:12px;line-height:1.4}
-#ingame-cards img{width:28px;height:28px}
+/* v57: removed #ingame-cards img 28px (ID specificity beat .ingame-champ-icon 80px) */
 #ingame-cards p{margin:2px 0}
 .bar{height:6px}
 label.toggle{padding:5px 0}
@@ -263,3 +263,9 @@ main{max-width:1100px;margin:0 auto;width:100%}
 #lane-panel{padding:6px 10px}
 #lane-panel h3{margin:0 0 2px}
 @media(max-width:1150px){.lane-matchup{grid-template-columns:1fr}.lane-matchup .counter-icons{flex-wrap:wrap}}
+
+/* v57 force portrait sizes: high-specificity + !important so no
+   container img rule can shrink them again (Duke saw ~25px). */
+#ingame-cards img.ingame-champ-icon,img.ingame-champ-icon{width:80px!important;height:80px!important;min-width:80px;min-height:80px;object-fit:cover}
+#lane-matchups img.lane-champ-icon,img.lane-champ-icon{width:96px!important;height:96px!important;min-width:96px;min-height:96px;object-fit:cover}
+.counter-icon img{width:56px!important;height:56px!important}
