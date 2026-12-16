@@ -20,8 +20,23 @@
   function slugify(name) {
     return String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   }
+  // v71 augment modes: OP.GG keeps Arena / ARAM-Mayhem under
+  // /lol/modes/<mode>/<champion>/build (verified 2026/12/16:
+  // modes/arena/masteryi/build, modes/aram-mayhem/singed/augments).
+  var MODE_PATHS = { arena: 'arena', mayhem: 'aram-mayhem' };
+  function modeUrl(champion, opts) {
+    opts = opts || {};
+    var slug = slugify(champion), mp = MODE_PATHS[opts.mode];
+    if (!slug || !mp) return null;
+    var url = 'https://op.gg/lol/modes/' + mp + '/' + slug + '/build';
+    var q = [];
+    if (opts.region) q.push('region=' + encodeURIComponent(opts.region));
+    if (opts.version) q.push('patch=' + encodeURIComponent(opts.version));
+    return q.length ? url + '?' + q.join('&') : url;
+  }
   function championUrl(champion, opts) {
     opts = opts || {};
+    if (MODE_PATHS[opts.mode]) return modeUrl(champion, opts);
     var slug = slugify(champion);
     if (!slug) return null;
     var url = 'https://op.gg/lol/champions/' + slug + '/build';
@@ -62,7 +77,7 @@
       .replace(/<style[\s\S]*?<\/style>/gi,' ');
     s=s.replace(/<img[^>]*>/gi,function(tag){
       var src=/src="([^"]+)"/i.exec(tag), alt=/alt="([^"]*)"/i.exec(tag);
-      var m=src&&/\/(perk|perkShard|item|spell|champion)\/([A-Za-z0-9_]+)\.png/.exec(src[1]);
+      var m=src&&/\/(perk|perkShard|item|spell|champion|aram-augment|augment)\/([A-Za-z0-9_]+)\.png/.exec(src[1]);
       if(!m) return ' ';
       return ' [IMG:'+m[1]+':'+m[2]+':'+(alt?alt[1]:'')+'] ';
     });
@@ -85,6 +100,74 @@
       out.push({items:items,pickRate:+m[2],games:+m[3].replace(/,/g,''),winRate:+m[4]});
     }
     return out;
+  }
+  // v71 augments: Arena build rows are "[IMG:augment:id:Name] Name
+  // 16.96% 8,357 games" (pick rate + games, verified OP.GG Master Yi
+  // Arena 2026/12/16); ARAM-Mayhem lists names in recommendation
+  // order with no stats (verified Singed page). Stats stay null when
+  // the page prints none -- never invented. Order = OP.GG order.
+  function parseAugments(text){
+    var out=[],seen={};
+    var re=/\[IMG:(?:aram-)?augment:([A-Za-z0-9_]+):([^\]]*)\]([^\[]*)/g,m;
+    while((m=re.exec(text))&&out.length<12){
+      var name=(m[2]||'').trim(); if(!name||seen[name]) continue;
+      seen[name]=1;
+      var tail=m[3]||'';
+      var st=/(\d+(?:\.\d+)?)%\s*([0-9,]+)\s*games(?:\s*(\d+(?:\.\d+)?)%)?/i.exec(tail);
+      out.push({id:m[1],name:name,
+        pickRate:st?+st[1]:null,
+        games:st?+st[2].replace(/,/g,''):null,
+        winRate:st&&st[3]!=null?+st[3]:null});
+    }
+    return out;
+  }
+  // Named single-item rows (Arena boots / prism items):
+  // "[IMG:item:443090:Reaper's Toll] Reaper's Toll 20.04% 8,376 games 63.53%"
+  function namedItems(text,marker){
+    var i=text.indexOf(marker); if(i<0) return [];
+    var seg=text.slice(i,i+2500),out=[],seen={};
+    ['Starter items','Boots','Prism items','Core builds'].forEach(function(mk){
+      if(mk===marker) return;
+      var j=seg.indexOf(mk); if(j>0) seg=seg.slice(0,j);
+    });
+    var re=/\[IMG:item:(\d+):([^\]]*)\][^\[]*?(\d+(?:\.\d+)?)%\s*([0-9,]+)\s*games\s*(\d+(?:\.\d+)?)%/g,m;
+    while((m=re.exec(seg))&&out.length<5){
+      if(seen[m[1]]) continue; seen[m[1]]=1;
+      out.push({id:+m[1],name:(m[2]||'').trim(),pickRate:+m[3],
+        games:+m[4].replace(/,/g,''),winRate:+m[5]});
+    }
+    return out;
+  }
+  // v71 in-game choice ranking: Duke types the augment names on
+  // screen (comma separated); rank them by OP.GG list position
+  // (pick rate breaks ties). Names outside the OP.GG list are
+  // labelled unranked, never given invented stats. We cannot read
+  // the augment options from the game itself (no official API),
+  // so manual entry is the honest path.
+  function rankAugmentChoices(augments, choices){
+    var list=Array.isArray(augments)?augments:[];
+    var names=(Array.isArray(choices)?choices:String(choices||'').split(/[,，、]/))
+      .map(function(x){return String(x||'').trim();}).filter(Boolean);
+    var ranked=names.map(function(name,idx){
+      var q=name.toLowerCase(), hit=null, hitIdx=-1;
+      for(var i=0;i<list.length;i++){
+        var n=String(list[i].name||'').toLowerCase();
+        if(n===q){ hit=list[i]; hitIdx=i; break; }
+        if(!hit&&(n.indexOf(q)>=0||q.indexOf(n)>=0)){ hit=list[i]; hitIdx=i; }
+      }
+      return {input:name,match:hit?hit.name:null,rank:hit?hitIdx+1:null,
+        pickRate:hit&&hit.pickRate!=null?hit.pickRate:null,
+        games:hit&&hit.games!=null?hit.games:null,
+        winRate:hit&&hit.winRate!=null?hit.winRate:null,_idx:idx};
+    });
+    ranked.sort(function(a,b){
+      if(a.rank!=null&&b.rank!=null) return a.rank-b.rank;
+      if(a.rank!=null) return -1;
+      if(b.rank!=null) return 1;
+      return a._idx-b._idx;
+    });
+    ranked.forEach(function(r){ delete r._idx; });
+    return ranked;
   }
   function counterSegment(text,label){
     var i=text.indexOf(label); if(i<0) return '';
@@ -232,7 +315,9 @@
         ' 的本地快照差值（來源 OP.GG）；僅為兩次查詢差值，非趨勢保證，樣本與篩選條件不同會影響數字。' };
   }
   function buildLoadout(d){
-    if(!d||!d.runes||!d.runes.length) return null;
+    // Arena / ARAM-Mayhem have no runes (Riot official); never build
+    // a rune page for them.
+    if(!d||MODE_PATHS[d.mode]||!d.runes||!d.runes.length) return null;
     var byPick=d.runes.slice().sort(function(x,y){return y.pickRate-x.pickRate;});
     var primary=styleOf(byPick[0].id); if(!primary) return null;
     var prim=byPick.filter(function(r){return styleOf(r.id)===primary;}).slice(0,4);
@@ -262,15 +347,25 @@
     var spells = spellM ? [{ spellIds:[SPELL_IDS[spellM[1]]||null,SPELL_IDS[spellM[2]]||null],
       spellNames:[spellM[1],spellM[2]], pickRate:+spellM[3],
       games:+spellM[4].replace(/,/g,''), winRate:+spellM[5] }] : [];
-    var skillM = /Skill order[\s\S]{0,600}?((?:[QWER]\s+){10,}[QWER])\s*([0-9.]+)%\s*([0-9,]+) games\s*([0-9.]+)%/.exec(tok);
+    var skillM = /Skill\s*[Oo]rder[\s\S]{0,600}?((?:[QWER]\s+){10,}[QWER])\s*([0-9.]+)%\s*([0-9,]+) [Gg]ames\s*([0-9.]+)%/.exec(tok);
     var skillOrder = skillM ? { order:skillM[1].replace(/\s+/g,' ').trim(),
       pickRate:+skillM[2], games:+skillM[3].replace(/,/g,''), winRate:+skillM[4] } : null;
     var gamesAll = [], gm, gre = /([0-9,]+) games/g;
     while((gm=gre.exec(tok))) gamesAll.push(+gm[1].replace(/,/g,''));
     var sampleGames = gamesAll.length ? Math.max.apply(null,gamesAll) : null;
-    var ok = win != null || pick != null || ban != null || !!tier;
+    var mode = (opts && MODE_PATHS[opts.mode]) ? opts.mode : null;
+    var augments = parseAugments(tok);
+    var avgPlace = /Avg\.\s*place\s*([0-9]+(?:\.[0-9]+)?)/i.exec(text);
+    var firstPlace = pctAfter(text, '1st place');
+    var ok = win != null || pick != null || ban != null || !!tier ||
+      augments.length > 0;
     return {
-      ok: ok, champion: slugify(champion),
+      ok: ok, champion: slugify(champion), mode: mode,
+      augments: augments,
+      prismItems: namedItems(tok, 'Prism items'),
+      bootsList: namedItems(tok, 'Boots'),
+      avgPlace: avgPlace ? +avgPlace[1] : null,
+      firstPlaceRate: firstPlace,
       lane: (opts && opts.lane) || null,
       tier: tier ? String(tier[1]).toUpperCase() : null,
       patch: patch ? patch[1] : null,
@@ -387,6 +482,8 @@
     metaKey: metaKey, metaSnapshot: metaSnapshot,
     mergeMetaHistory: mergeMetaHistory,
     compareMetaHistory: compareMetaHistory,
-    createProvider: createProvider,
+    createProvider: createProvider, modeUrl: modeUrl,
+    parseAugments: parseAugments,
+    rankAugmentChoices: rankAugmentChoices,
     buildLoadout: buildLoadout, styleOf: styleOf };
 });

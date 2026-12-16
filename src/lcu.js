@@ -57,6 +57,7 @@
     420:['ranked-solo','積分單雙'], 440:['ranked-flex','積分彈性'],
     400:['normal','一般對戰（選角）'], 430:['normal','一般對戰（盲選）'],
     450:['aram','隨機單中 ARAM'], 1700:['arena','競技場大亂鬥'],
+    2400:['mayhem','海克斯大亂鬥'],
     1090:['tft','戰棋 TFT'], 1100:['tft','戰棋 TFT 積分'],
     1110:['tft','戰棋 TFT'], 1120:['tft','戰棋 TFT'],
     1130:['tft','戰棋 TFT'], 1140:['tft','戰棋 TFT'],
@@ -69,7 +70,8 @@
   };
   var GAMEMODE_MODES = {
     CLASSIC:['sr','召喚峽谷'], ARAM:['aram','隨機單中 ARAM'],
-    CHERRY:['arena','競技場大亂鬥'], TFT:['tft','戰棋 TFT'],
+    CHERRY:['arena','競技場大亂鬥'], KIWI:['mayhem','海克斯大亂鬥'],
+    TFT:['tft','戰棋 TFT'],
     URF:['urf','阿福快打 URF'], ARURF:['urf','隨機阿福快打'],
     ONEFORALL:['rotating','限時模式'], NEXUSBLITZ:['rotating','限時模式'],
     ULTBOOK:['rotating','限時模式'], PRACTICETOOL:['custom','練習模式'],
@@ -80,7 +82,8 @@
   function modeFeatures(id) {
     var sr = ['ranked-solo','ranked-flex','normal','bot','custom','sr'].indexOf(id) >= 0;
     return { lanes: sr, objectives: sr, counters: sr,
-      bench: id === 'aram', tft: id === 'tft',
+      bench: id === 'aram' || id === 'mayhem', tft: id === 'tft',
+      augments: id === 'arena' || id === 'mayhem',
       teamPairs: id !== 'tft' };
   }
   function detectMode(input) {

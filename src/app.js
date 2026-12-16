@@ -549,7 +549,8 @@ window.__speakBroadcast=function(text,force){
   function note(m){
     if(m.features.tft) return '戰棋基本資訊：模式與階段如上；棋盤、羈絆、商店機率等戰棋專屬數據目前未支援，不編造。自動接受仍可用。';
     if(m.id==='aram') return '隨機單中：無分路、無小龍/巴龍，選角顯示雙方陣容與備選席，遊戲中顯示十人裝備價值差距。';
-    if(m.id==='arena') return '競技場：無分路與目標物，顯示參賽者與裝備價值；分路對位與 OP.GG 克制不適用。';
+    if(m.id==='arena') return '競技場大亂鬥：官方沒有符文，增幅取代符文；下方有 OP.GG 增幅推薦與三選一排序。';
+    if(m.id==='mayhem') return '海克斯大亂鬥：官方沒有符文，增幅取代符文；下方有 OP.GG 增幅推薦與三選一排序。';
     if(!m.features.lanes) return '此模式無分路：分路對位、OP.GG 克制與目標物提醒不適用，已隱藏。';
     return '召喚峽谷模式：分路對位、優劣勢與目標物提醒照常。';
   }
@@ -2068,8 +2069,8 @@ var D=window.LolData,C=window.LolCoach;
     $('set-export').addEventListener('click',function(){
       var store={}; for(var i=0;i<localStorage.length;i++){
         var k=localStorage.key(i); store[k]=localStorage.getItem(k); }
-      download('lol-coach-settings-2026-12-16-70.json',
-        JSON.stringify(T.exportSettings(store,'2026-12-16-70'),null,2));
+      download('lol-coach-settings-2026-12-16-71.json',
+        JSON.stringify(T.exportSettings(store,'2026-12-16-71'),null,2));
       $('set-msg').textContent='已匯出（不含密碼類資料）';
     });
     $('set-import').addEventListener('change',function(){
@@ -2382,7 +2383,7 @@ var D=window.LolData,C=window.LolCoach;
       var root=document.createElement('div'); root.id='opgg-aux-root';
       root.style.cssText='max-width:560px;margin:16px auto;padding:0 12px';
       root.innerHTML='<h2 style="margin:8px 0">OP.GG 輔助視窗</h2>'
-        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-16-70）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
+        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-16-71）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
       document.body.appendChild(root);
       cp=root;
     } else if(auxMode){ cp=document.getElementById('opgg-aux-root'); }
@@ -2569,4 +2570,242 @@ var D=window.LolData,C=window.LolCoach;
     });
   });
   decorate(); setInterval(decorate,1500);
+})();
+
+
+// Augment recommendations (v71): Arena / ARAM-Mayhem priority.
+// Riot official: both modes have NO runes -- augments replace them
+// (some augments are former keystones). Data: OP.GG mode pages via
+// the core provider (serialized, 2s interval, 6h cache, cited).
+// Shown in champ select and in game; includes an in-game choice
+// ranker: type the augment names on screen, get them sorted by
+// OP.GG rank. The game does not expose augment options through any
+// official API, so options are never auto-read or invented.
+(function(){
+  var home=$('page-home'); if(!home||!window.LolLcu) return;
+  var panel=document.createElement('div');
+  panel.className='card'; panel.id='augment-panel'; panel.style.display='none';
+  panel.style.marginBottom='14px';
+  home.insertBefore(panel, home.firstChild.nextSibling);
+  var cache={}, loading={}, lastSig='';
+  try{ cache=JSON.parse(localStorage.getItem('augmentCacheV71')||'{}')||{}; }
+  catch(e){ cache={}; }
+  function snap(){ return window.LolSnapshot||null; }
+  function champById(id){
+    var S=snap(); if(!S||!id) return null;
+    return S.champions.find(function(c){return c.id===id;})||null;
+  }
+  function champByKey(key){
+    var S=snap(); if(!S||!key) return null;
+    return S.champions.find(function(c){return String(c.key)===String(key);})||null;
+  }
+  function itemZh(it){
+    var S=snap();
+    if(S&&S.items){ var hit=S.items.find(function(x){
+      return String(x.id)===String(it.id); }); if(hit) return hit.name; }
+    return it.name;
+  }
+  function fetchData(champ,mode){
+    var key=mode+'|'+champ.id, hit=cache[key];
+    if(hit&&Date.now()-hit.at<6*3600*1000) return hit.data;
+    if(loading[key]) return undefined;
+    loading[key]=1;
+    fetch('/opgg/champion?champion='+encodeURIComponent(champ.id)
+        +'&mode='+encodeURIComponent(mode))
+      .then(function(r){return r.json();})
+      .then(function(d){
+        delete loading[key];
+        // Old core (not restarted since update) answers with the SR
+        // page; never present that as augment-mode data.
+        if(!d||!Array.isArray(d.augments)
+           ||String(d.sourceUrl||'').indexOf('/modes/')<0){
+          cache[key]={at:Date.now(),data:{coreStale:true,
+            sourceUrl:'https://op.gg/lol/modes/'
+              +(mode==='arena'?'arena':'aram-mayhem')+'/'
+              +champ.id.toLowerCase()+'/build'}};
+        } else {
+          cache[key]={at:Date.now(),data:d};
+        }
+        try{ localStorage.setItem('augmentCacheV71',JSON.stringify(cache)); }
+        catch(e){}
+        lastSig=''; tick();
+      })
+      .catch(function(){ delete loading[key];
+        cache[key]={at:Date.now()-5*3600*1000,data:false}; lastSig=''; tick(); });
+    return undefined;
+  }
+  function augIcon(a,mode){
+    var kind=mode==='arena'?'augment':'aram-augment';
+    return '<img src="https://opgg-static.akamaized.net/meta/images/lol/latest/'
+      +kind+'/'+esc(a.id)+'.png" width="40" height="40" '
+      +'style="border-radius:8px;vertical-align:middle" alt="" '
+      +'onerror="this.remove()"> ';
+  }
+  function render(champ,mode,phase){
+    var label=mode==='arena'?'競技場大亂鬥':'海克斯大亂鬥';
+    var head='<h3 style="margin:0">'+label+' · 增幅推薦'
+      +(champ?' · '+esc(champ.name):'')+'</h3>'
+      +'<p class="sub" style="margin:4px 0 8px">官方設定：此模式<b>沒有符文</b>，'
+      +'增幅取代符文（部分增幅就是加強版基石符文）。增幅分銀／金／稜鏡三級，'
+      +'出現時優先對照下面排名。</p>';
+    if(!champ){
+      panel.innerHTML=head+'<p class="sub">選定英雄後，這裡會顯示該英雄的 '
+        +'OP.GG 增幅推薦排名（選角與遊戲中都看得到）。</p>';
+      return;
+    }
+    var d=fetchData(champ,mode);
+    var icon='<img src="https://ddragon.leagueoflegends.com/cdn/'
+      +((snap()&&snap().version)||'16.24.1')+'/img/champion/'+champ.id
+      +'.png" width="56" height="56" style="border-radius:10px;'
+      +'vertical-align:middle;margin-right:10px" onerror="this.remove()">';
+    if(d===undefined){
+      panel.innerHTML=head+'<div>'+icon+'<strong style="font-size:20px">'
+        +esc(champ.name)+'</strong></div>'
+        +'<p class="sub">讀取 OP.GG 增幅資料中（低頻請求，稍等幾秒）…</p>';
+      return;
+    }
+    if(!d){
+      panel.innerHTML=head+'<p class="sub">OP.GG 增幅資料讀不到，不編造排名。'
+        +'可點來源查看：<a href="https://op.gg/lol/modes/'
+        +(mode==='arena'?'arena':'aram-mayhem')+'/'
+        +champ.id.toLowerCase()+'/build" target="_blank" rel="noopener">'
+        +'OP.GG '+esc(champ.name)+'</a></p>';
+      return;
+    }
+    if(d.coreStale){
+      panel.innerHTML=head+'<p class="sub">增幅資料需要重開核心才會啟用：'
+        +'關閉黑色視窗，再雙擊 start-coach.bat（不用下載 ZIP）。'
+        +'先看來源：<a href="'+esc(d.sourceUrl)+'" target="_blank" '
+        +'rel="noopener">OP.GG 增幅頁</a></p>';
+      return;
+    }
+    var meta=[];
+    if(d.tier) meta.push(d.tier+' Tier');
+    if(d.avgPlace!=null) meta.push('平均名次 '+d.avgPlace);
+    if(d.firstPlaceRate!=null) meta.push('第一名率 '+d.firstPlaceRate+'%');
+    if(d.winRate!=null) meta.push('勝率 '+d.winRate+'%');
+    if(d.pickRate!=null) meta.push('選用率 '+d.pickRate+'%');
+    var augs=(d.augments||[]).slice(0,8);
+    var augHtml=augs.length
+      ? '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px">'
+        +augs.map(function(a,i){
+          return '<div class="card" style="padding:8px 10px">'
+            +'<span style="font-size:20px;font-weight:800;color:var(--accent)">'
+            +(i+1)+'</span> '+augIcon(a,mode)
+            +'<strong>'+esc(a.name)+'</strong>'
+            +(a.pickRate!=null
+              ?'<div class="sub">選用率 '+a.pickRate+'%'
+                +(a.games?' · '+a.games.toLocaleString()+' 場':'')
+                +(a.winRate!=null?' · 勝率 '+a.winRate+'%':'')+'</div>'
+              :'<div class="sub">OP.GG 推薦順序（該頁未公布選用率）</div>')
+            +'</div>';
+        }).join('')+'</div>'
+      : '<p class="sub">OP.GG 未解析到增幅排名，不編造。點下方來源查看。</p>';
+    var extra=[];
+    if(d.skillOrder){
+      var counts={};
+      d.skillOrder.order.split(' ').forEach(function(k){
+        counts[k]=(counts[k]||0)+1; });
+      var ranked=['Q','W','E'].sort(function(a,b){
+        return (counts[b]||0)-(counts[a]||0); });
+      extra.push('<strong>技能加點</strong> 主 '+ranked[0]+' 副 '+ranked[1]
+        +'（選用率 '+d.skillOrder.pickRate+'%）');
+    }
+    if(d.prismItems&&d.prismItems.length)
+      extra.push('<strong>稜鏡裝備</strong> '+d.prismItems.slice(0,3)
+        .map(function(it){return esc(itemZh(it))+' '+it.pickRate+'%';})
+        .join('、'));
+    if(d.coreBuilds&&d.coreBuilds[0])
+      extra.push('<strong>核心裝備</strong> '+d.coreBuilds[0].items
+        .map(function(it){return esc(itemZh(it));}).join('＋')
+        +'（選用率 '+d.coreBuilds[0].pickRate+'%）');
+    if(d.bootsList&&d.bootsList[0])
+      extra.push('<strong>鞋子</strong> '+esc(itemZh(d.bootsList[0]))
+        +' '+d.bootsList[0].pickRate+'%');
+    panel.innerHTML=head
+      +'<div>'+icon+'<strong style="font-size:20px">'+esc(champ.name)
+      +'</strong> <span class="sub">'+esc(meta.join(' · '))+'</span></div>'
+      +'<h4 style="margin:10px 0 6px">增幅優先順序（OP.GG 排名）</h4>'
+      +augHtml
+      +(extra.length?'<p style="margin:10px 0 0">'+extra.join('<br>')+'</p>':'')
+      +'<div style="margin-top:12px"><strong>不知道選哪個？</strong> '
+      +'<span class="sub">把畫面上 3 個增幅的英文名稱打進來（逗號分隔），'
+      +'馬上幫你排序：</span><br>'
+      +'<input id="aug-choice-input" placeholder="例：Dual Wield, Firebrand, Mystic Punch" '
+      +'style="width:min(520px,90%);margin-top:6px"> '
+      +'<button class="btn primary" id="aug-choice-go">排序推薦</button>'
+      +'<div id="aug-choice-out" style="margin-top:8px"></div></div>'
+      +'<p class="sub" style="margin-top:10px">來源：<a href="'
+      +esc(d.sourceUrl||'https://op.gg')+'" target="_blank" rel="noopener">'
+      +'OP.GG</a>'+(d.patch?'（Patch '+esc(d.patch)+'）':'')
+      +'，取得 '+esc((d.fetchedAt||'').slice(0,16).replace('T',' '))
+      +'。增幅選項遊戲不提供官方讀取，排序以你輸入的名稱對照 OP.GG 排名。</p>';
+    var input=$('aug-choice-input'), out=$('aug-choice-out');
+    function rank(){
+      if(!input||!out||!window.LolOpgg) return;
+      var rows=window.LolOpgg.rankAugmentChoices(d.augments||[],input.value);
+      if(!rows.length){ out.innerHTML=''; return; }
+      out.innerHTML=rows.map(function(r,i){
+        return '<div style="font-size:'+(i===0?'19':'16')+'px;'
+          +(i===0?'font-weight:800':'')+'">'
+          +(i===0?'推薦選：':'　次選：')+esc(r.match||r.input)
+          +(r.rank!=null
+            ?' <span class="sub">OP.GG 第 '+r.rank+' 名'
+              +(r.pickRate!=null?' · 選用率 '+r.pickRate+'%':'')
+              +(r.games?' · '+r.games.toLocaleString()+' 場':'')+'</span>'
+            :' <span class="sub">未進 OP.GG 前 '
+              +((d.augments||[]).length)+' 名（無數據，不編造）</span>')
+          +'</div>';
+      }).join('');
+    }
+    if(input){ input.addEventListener('input',rank);
+      input.addEventListener('keydown',function(e){
+        if(e.key==='Enter') rank(); }); }
+    var go=$('aug-choice-go'); if(go) go.addEventListener('click',rank);
+  }
+  function myChampFromLive(live){
+    if(!live||!live.activePlayer||!Array.isArray(live.allPlayers)) return null;
+    var myName=live.activePlayer.riotIdGameName||live.activePlayer.summonerName;
+    var me=live.allPlayers.find(function(p){
+      return p.riotIdGameName===myName||p.summonerName===myName; });
+    if(!me) return null;
+    var raw=String(me.rawChampionName||'');
+    var id=raw.indexOf('_')>=0?raw.slice(raw.lastIndexOf('_')+1):raw;
+    return champById(id)||(snap()&&snap().champions.find(function(c){
+      return c.name===me.championName; }))||null;
+  }
+  function tick(){
+    var m=window.__gameMode;
+    if(!m||!m.known||(m.id!=='arena'&&m.id!=='mayhem')){
+      panel.style.display='none'; lastSig=''; return;
+    }
+    window.LolLcu.get('/status').then(function(st){
+      var phase=st&&st.connected?st.phase:null;
+      var show=['Lobby','Matchmaking','ReadyCheck','ChampSelect',
+        'GameStart','InProgress'].indexOf(phase)>=0;
+      if(!show){ panel.style.display='none'; lastSig=''; return; }
+      panel.style.display='block';
+      var champP;
+      if(phase==='ChampSelect'){
+        champP=window.LolLcu.get('/champ-select').then(function(session){
+          var me=(session.myTeam||[]).find(function(p){
+            return p.cellId===session.localPlayerCellId; });
+          return me?champByKey(me.championId):null;
+        }).catch(function(){ return null; });
+      } else if(phase==='InProgress'||phase==='GameStart'){
+        champP=window.LolLcu.get('/live').then(myChampFromLive)
+          .catch(function(){ return null; });
+      } else champP=Promise.resolve(null);
+      champP.then(function(champ){
+        var key=champ?(m.id+'|'+champ.id):'';
+        var dataState=!champ?'none'
+          :(cache[key]?(cache[key].data?'data':'fail'):'loading');
+        var sig=m.id+'|'+(champ?champ.id:'-')+'|'+dataState;
+        if(sig===lastSig) return; // keep choice input untouched
+        lastSig=sig;
+        render(champ,m.id,phase);
+      });
+    }).catch(function(){ panel.style.display='none'; });
+  }
+  tick(); setInterval(tick,3000);
 })();
