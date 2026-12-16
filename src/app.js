@@ -2069,8 +2069,8 @@ var D=window.LolData,C=window.LolCoach;
     $('set-export').addEventListener('click',function(){
       var store={}; for(var i=0;i<localStorage.length;i++){
         var k=localStorage.key(i); store[k]=localStorage.getItem(k); }
-      download('lol-coach-settings-2026-12-16-71.json',
-        JSON.stringify(T.exportSettings(store,'2026-12-16-71'),null,2));
+      download('lol-coach-settings-2026-12-16-72.json',
+        JSON.stringify(T.exportSettings(store,'2026-12-16-72'),null,2));
       $('set-msg').textContent='已匯出（不含密碼類資料）';
     });
     $('set-import').addEventListener('change',function(){
@@ -2383,7 +2383,7 @@ var D=window.LolData,C=window.LolCoach;
       var root=document.createElement('div'); root.id='opgg-aux-root';
       root.style.cssText='max-width:560px;margin:16px auto;padding:0 12px';
       root.innerHTML='<h2 style="margin:8px 0">OP.GG 輔助視窗</h2>'
-        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-16-71）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
+        +'<p class="sub">獨立視窗模式（版本 UI 2026-12-16-72）：查英雄數據、克制勝率、搭配與 Meta 歷史。數據來自 OP.GG，低頻請求＋6 小時快取。</p>';
       document.body.appendChild(root);
       cp=root;
     } else if(auxMode){ cp=document.getElementById('opgg-aux-root'); }
@@ -2586,7 +2586,9 @@ var D=window.LolData,C=window.LolCoach;
   var panel=document.createElement('div');
   panel.className='card'; panel.id='augment-panel'; panel.style.display='none';
   panel.style.marginBottom='14px';
-  home.insertBefore(panel, home.firstChild.nextSibling);
+  // v72: Duke's 大亂鬥 = 海克斯大亂鬥 (ARAM Mayhem); augment choice is
+  // the whole point of the mode, so the panel goes first on home.
+  home.insertBefore(panel, home.firstChild);
   var cache={}, loading={}, lastSig='';
   try{ cache=JSON.parse(localStorage.getItem('augmentCacheV71')||'{}')||{}; }
   catch(e){ cache={}; }
@@ -2685,7 +2687,9 @@ var D=window.LolData,C=window.LolCoach;
     if(d.firstPlaceRate!=null) meta.push('第一名率 '+d.firstPlaceRate+'%');
     if(d.winRate!=null) meta.push('勝率 '+d.winRate+'%');
     if(d.pickRate!=null) meta.push('選用率 '+d.pickRate+'%');
-    var augs=(d.augments||[]).slice(0,8);
+    // Mayhem build page lists a top-10 (verified Singed 2026/12/16);
+    // show all of it. Arena rows carry stats, top 8 is enough there.
+    var augs=(d.augments||[]).slice(0,mode==='mayhem'?10:8);
     var augHtml=augs.length
       ? '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px">'
         +augs.map(function(a,i){
@@ -2808,4 +2812,161 @@ var D=window.LolData,C=window.LolCoach;
     }).catch(function(){ panel.style.display='none'; });
   }
   tick(); setInterval(tick,3000);
+})();
+
+
+// Anonymous online-presence count (v72, Duke authorized free cloud
+// counting): random anonymous id heartbeat via free public MQTT
+// brokers (see src/client.js presence notes). Header badge shows
+// 約 X 人; failure shows 暫時讀不到, never a made-up number.
+// Settings toggle can turn it off (stops heartbeat + disconnects).
+// The count itself is hidden from normal users (see render()).
+(function(){
+  var P=window.LolClient&&window.LolClient.presence;
+  var badge=$('presence-badge'); if(!P||!badge) return;
+  var cfg=P.config, tracker=P.createTracker(cfg.windowMs);
+  var ws=null, connected=false, brokerIdx=0, retryMs=5000;
+  var timers=[], stopped=false;
+  function anonId(){
+    try{
+      var id=localStorage.getItem('presenceAnonId')||'';
+      if(!P.ANON_ID_RE.test(id)){
+        var bytes=new Uint8Array(12);
+        if(window.crypto&&crypto.getRandomValues)
+          crypto.getRandomValues(bytes);
+        else for(var i=0;i<bytes.length;i++)
+          bytes[i]=Math.floor(Math.random()*256);
+        id=Array.prototype.map.call(bytes,function(b){
+          return ('0'+b.toString(16)).slice(-2); }).join('');
+        localStorage.setItem('presenceAnonId',id);
+      }
+      return id;
+    }catch(e){ return 'anon'+Math.random().toString(36).slice(2,18); }
+  }
+  var myId=anonId();
+  function optedOut(){
+    try{ return localStorage.getItem('presenceOptOut')==='1'; }
+    catch(e){ return false; }
+  }
+  // Count is NOT shown publicly: only Duke sees it, via a hidden
+  // gesture (click version stamp 5x, or Ctrl+Shift+O). Reveal state
+  // persists on his machine only; same gesture hides it again.
+  // This is concealment, not access control -- anyone reading the
+  // app code could find the gesture, but normal users never see it.
+  function adminShown(){
+    try{ return localStorage.getItem('presenceAdmin')==='1'; }
+    catch(e){ return false; }
+  }
+  function render(){
+    if(!adminShown()){ badge.style.display='none'; return; }
+    badge.style.display='';
+    if(optedOut()){ badge.textContent='即時在線：已關閉'; return; }
+    if(!connected){ badge.textContent='即時在線：暫時讀不到'; return; }
+    badge.textContent='即時在線：約 '+tracker.count(Date.now())+' 人';
+  }
+  function toggleAdmin(){
+    try{ localStorage.setItem('presenceAdmin',adminShown()?'0':'1'); }
+    catch(e){}
+    render();
+  }
+  (function(){
+    var stamp=$('version-stamp'), clicks=0, clickTimer=null;
+    if(stamp) stamp.addEventListener('click',function(){
+      clicks++; clearTimeout(clickTimer);
+      clickTimer=setTimeout(function(){ clicks=0; },2000);
+      if(clicks>=5){ clicks=0; toggleAdmin(); }
+    });
+    document.addEventListener('keydown',function(e){
+      if(e.ctrlKey&&e.shiftKey&&(e.key==='O'||e.key==='o')){
+        e.preventDefault(); toggleAdmin();
+      }
+    });
+  })();
+  function clearTimers(){ timers.forEach(clearInterval); timers=[]; }
+  function heartbeat(){
+    if(!ws||ws.readyState!==1) return;
+    try{
+      ws.send(P.mqtt.publish(cfg.topic,P.payload(myId)));
+      tracker.note(myId,Date.now()); render();
+    }catch(e){}
+  }
+  function connect(){
+    if(stopped||optedOut()){ render(); return; }
+    var url=cfg.brokers[brokerIdx%cfg.brokers.length];
+    var decoder=P.mqtt.createDecoder();
+    try{ ws=new WebSocket(url,'mqtt'); }catch(e){ scheduleRetry(); return; }
+    ws.binaryType='arraybuffer';
+    ws.onopen=function(){
+      try{ ws.send(P.mqtt.connect('lc-'+myId.slice(0,16),
+        cfg.keepAliveSec)); }catch(e){}
+    };
+    ws.onmessage=function(ev){
+      var packets=decoder.feed(new Uint8Array(ev.data));
+      packets.forEach(function(pkt){
+        if(pkt.type===2){ // CONNACK
+          if(pkt.returnCode!==0){ try{ws.close();}catch(e){} return; }
+          connected=true; retryMs=5000;
+          try{ ws.send(P.mqtt.subscribe(1,cfg.topic)); }catch(e){}
+          heartbeat();
+          clearTimers();
+          timers.push(setInterval(heartbeat,cfg.heartbeatMs));
+          timers.push(setInterval(function(){
+            if(ws&&ws.readyState===1){
+              try{ ws.send(P.mqtt.ping()); }catch(e){}
+            }
+            render();
+          },30000));
+          timers.push(setInterval(render,5000));
+          render();
+        } else if(pkt.type===3&&pkt.topic===cfg.topic){
+          var id=P.parsePayload(pkt.payload);
+          if(id){ tracker.note(id,Date.now()); render(); }
+        }
+      });
+    };
+    ws.onclose=function(){
+      connected=false; clearTimers(); render();
+      if(!stopped&&!optedOut()) scheduleRetry();
+    };
+    ws.onerror=function(){ try{ws.close();}catch(e){} };
+  }
+  function scheduleRetry(){
+    brokerIdx++; // alternate EMQX / HiveMQ on failure
+    setTimeout(connect,retryMs);
+    retryMs=Math.min(retryMs*2,60000);
+  }
+  function stop(){
+    stopped=true; connected=false; clearTimers();
+    if(ws){ try{ ws.send(P.mqtt.disconnect()); }catch(e){}
+      try{ ws.close(); }catch(e){} ws=null; }
+    render();
+  }
+  function start(){ stopped=false; retryMs=5000; connect(); }
+  window.addEventListener('beforeunload',function(){
+    if(ws){ try{ ws.send(P.mqtt.disconnect()); }catch(e){} }
+  });
+  // Settings opt-out toggle (privacy: heartbeat is anonymous, but
+  // the user can always turn it off).
+  (function(){
+    var page=$('page-settings'); if(!page) return;
+    var card=document.createElement('div');
+    card.className='card'; card.id='presence-settings';
+    card.innerHTML='<h3>匿名使用統計</h3>'
+      +'<p class="sub">只送一組隨機匿名編號的心跳，不傳帳號、英雄或'
+      +'遊戲資料；服務商看得到連線 IP（任何連網都一樣）。'
+      +'關閉後立即停止心跳。</p>'
+      +'<label class="toggle"><input type="checkbox" '
+      +'id="presence-toggle"> 匿名使用統計（心跳）</label>';
+    page.appendChild(card);
+    var toggle=$('presence-toggle');
+    if(toggle){
+      toggle.checked=!optedOut();
+      toggle.addEventListener('change',function(){
+        try{ localStorage.setItem('presenceOptOut',
+          toggle.checked?'0':'1'); }catch(e){}
+        if(toggle.checked) start(); else stop();
+      });
+    }
+  })();
+  if(optedOut()) render(); else start();
 })();
