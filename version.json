@@ -1,25 +1,28 @@
 {
-  "version": "2026-12-17-92",
+  "version": "2026-12-18-94",
+  "uiVersion": "2026-12-18-94",
+  "coreVersion": "2026-12-18-95",
+  "apiSchemaVersion": 2,
   "repo": "newforex3647-sys/lol-coach-updates",
   "branch": "main",
   "publisher": "localfirsttools",
   "channel": "stable",
-  "generatedAt": "2026-12-17T15:43:33.824Z",
+  "generatedAt": "2026-12-18T12:14:25.743Z",
   "files": {
-    "index.html": "30f7811728f2f5768e5fd9176bf1c7967b99a3d23160ec3265d0aa5471c184d8",
-    "src/app.js": "0f7677f3f77ae5e3858eedb0e323acf6dd4021200f919ff4114005ed96ce6fce",
-    "src/companion.js": "d34a659846104bf8f93bc45a8a4ad0cff5732036fb840d95ed6cc225d25ac6b5",
+    "index.html": "345e77badfaf997abec98cef60e76734dd3bdaeb22706a57befee1ea7110a9ff",
+    "src/app.js": "0f0ee17a7a27066c0d4605edda7a7f46659b28c70ed602a7c4cfbe2980caaffc",
+    "src/companion.js": "f80bcde68627f4ae0a210f6aa0ffdac6594a74dcfce2fb40beda500cc347248b",
     "src/reminders.js": "af06caa8d07991aa1d330e0186ba867444d7f02de14fd651180238ea9f021ed0",
     "src/lcu.js": "4c074a71e90a5c065df315fc6fd221ce3c3b92f05d414deabf0e9b568ff3643d",
     "src/client.js": "c8531bbecb00e56022e277510bece7a6779f3908936adbb0d75cc931258ea600",
     "src/coach.js": "80cbf6ffcb741e91dedc3676892b89ee56f9f295631d09549968ab760dfa5ad2",
     "src/data.js": "59e42d85aaf3c30b1c56b476b10291078fbe24ec0e318dc2081184c97de41df4",
     "src/ddragon.js": "439faa56cd9e89e7a17c8364d41dd7826c3a053600de7a2ea8c14aeb32fe2e1b",
-    "src/tools.js": "023076405a673d1c13debf06d8164f8b40d8076d1908058f39167eb9873ac24c",
+    "src/tools.js": "7af1bb1e2ae6522f1c4f096ccc770bd1044e678de012b1fe83ca35c96dc05be0",
     "src/stats.js": "e7f5a097121dfc12cddac8015209eacdcf3f689127f10eb30adcfc775f17d71c",
     "src/personal.js": "8b03c18083cfeaa92ab846b9c9a3521719ea45cc8e46303d5f5aef87df031683",
-    "src/opgg.js": "05d3474d786923dcc82127353dde311bbbd7458ae3b148726edcbb66a5a737e9",
+    "src/opgg.js": "69b37d0abf7d1d6f8e7b264fb19a23e51de7e74ce0d9e9e72f32b75b1f539596",
     "src/voice.js": "264feec369ec9e4eaf20e3775eda55acb739ce59a3b1be66ac15ec1c2f6b7291",
-    "src/styles.css": "c3840ddbae10837710b05cabf16169fd34dba6ee69a0e130c2ad45a7b4ee3d35"
+    "src/styles.css": "592dc32d6248b3f52ef73605e46e1c3bc65701504abae0184e5916e6101e5744"
   }
 }
