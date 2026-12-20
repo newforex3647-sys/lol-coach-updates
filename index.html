@@ -1,65 +1,39 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LOL AI Coach — MVP</title>
-<link rel="stylesheet" href="src/styles.css?v=2026-12-20-103">
-</head>
-<body>
-<div class="layout">
-  <aside>
-    <div class="brand"><span class="mark">LC</span><div><strong>LOL AI Coach</strong><small>離線工具箱 · MVP</small></div></div>
-    <nav id="nav">
-      <button data-page="home" class="active">首頁</button>
-      <button data-page="live">連線狀態</button>
-      <button data-page="auto">自動化</button>
-      <button data-page="matches">我的戰績</button>
-      <button data-page="champions">查英雄</button>
-      <button data-page="database">裝備符文</button>
-      <button data-page="bp">陣容分析</button>
-      <button data-page="coach">問教練</button>
-      <button data-page="review">賽後復盤</button>
-      <button data-page="screen">螢幕分享</button>
-      <button data-page="settings">設定</button>
-    </nav>
-  </aside>
-  <main>
-    <header>
-      <h1 id="page-title">首頁</h1>
-      <div class="head-actions">
-        <span class="badge" id="stat-badge" style="display:none"></span>
-        <span class="badge" id="conn-badge">資料來源：示範資料</span>
-        <button id="theme-btn" class="ghost">淺色模式</button>
-      </div>
-    </header>
-    <section id="page-home" class="page"></section>
-    <section id="page-live" class="page hidden"></section>
-    <section id="page-matches" class="page hidden"></section>
-    <section id="page-champions" class="page hidden"></section>
-    <section id="page-database" class="page hidden"></section>
-    <section id="page-bp" class="page hidden"></section>
-    <section id="page-coach" class="page hidden"></section>
-    <section id="page-review" class="page hidden"></section>
-    <section id="page-screen" class="page hidden"></section>
-    <section id="page-auto" class="page hidden"></section>
-    <section id="page-settings" class="page hidden"></section>
-  </main>
-</div>
-<p id="version-stamp" style="position:fixed;left:10px;bottom:10px;z-index:9999;margin:0;background:#fbbf24;color:#111;padding:4px 10px;border-radius:999px;font-weight:800;display:inline-block;white-space:nowrap">版本 UI 2026-12-20-103</p>
-<script src="src/data.js?v=2026-12-20-103"></script>
-<script src="src/coach.js?v=2026-12-20-103"></script>
-<script src="src/ddragon.js?v=2026-12-20-103"></script>
-<script src="src/ddragon-snapshot.js?v=2026-12-20-103"></script>
-<script src="src/client.js?v=2026-12-20-103"></script>
-<script src="src/lcu.js?v=2026-12-20-103"></script>
-<script src="src/reminders.js?v=2026-12-20-103"></script>
-<script src="src/companion.js?v=2026-12-20-103"></script>
-<script src="src/tools.js?v=2026-12-20-103"></script>
-<script src="src/stats.js?v=2026-12-20-103"></script>
-<script src="src/personal.js?v=2026-12-20-103"></script>
-<script src="src/opgg.js?v=2026-12-20-103"></script>
-<script src="src/voice.js?v=2026-12-20-103"></script>
-<script src="src/app.js?v=2026-12-20-103"></script>
-</body>
-</html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LOL AI Coach — 語音陪玩</title>
+<link rel="stylesheet" href="src/styles.css?v=2026-12-20-104"></head>
+<body><main class="voice-center">
+<header><div class="orb" id="orb" aria-hidden="true">🎙</div>
+<div><h1>LOL AI Coach</h1><p id="status">正在檢查連線…</p>
+<p id="heard" class="muted">語音陪玩專用介面</p></div></header>
+<section class="card switches">
+<label>AI 陪玩 <input type="checkbox" id="tg-companion"></label>
+<label>麥克風 <input type="checkbox" id="tg-mic"></label>
+<label>語音提醒 <input type="checkbox" id="tg-voice"></label>
+</section>
+<section class="card">
+<label>語音人物 <select id="persona"></select></label>
+<label>男聲／女聲 <select id="gender"><option value="">不限</option><option value="female">女聲</option><option value="male">男聲</option></select></label>
+<label>聲音 <select id="voice"></select></label>
+<button id="preview" class="primary">試聽</button>
+<label>音量 <input type="range" id="volume" min="0" max="1" step="0.05"><span id="volume-v"></span></label>
+<label>語速 <input type="range" id="rate" min="0.5" max="1.8" step="0.02"><span id="rate-v"></span></label>
+<label>音調 <input type="range" id="pitch" min="0.5" max="1.8" step="0.02"><span id="pitch-v"></span></label>
+<label>播報頻率 <select id="frequency"><option value="low">少</option><option value="normal">正常</option><option value="high">多</option></select></label>
+<label>主動對話程度 <select id="proactive"><option value="quiet">安靜</option><option value="normal">正常</option><option value="chatty">主動</option></select></label>
+<label>語音辨識方式 <select id="recognition"><option value="push">按鍵說話</option><option value="continuous">持續聆聽</option><option value="off">關閉</option></select></label>
+<label>按鍵說話快捷鍵 <button id="hotkey" type="button"></button></label>
+<div class="row"><button id="talk" class="primary">按住說話</button>
+<button id="mute" class="danger">立即靜音</button>
+<button id="reset">恢復預設設定</button></div>
+<p class="muted">可直接說：安靜一點、講重點、聲音大一點、講慢一點、停止提醒、恢復語音、解釋這個英雄的技能。</p>
+</section></main>
+<p id="version-stamp">版本 UI 2026-12-20-104</p>
+<script src="src/lcu.js?v=2026-12-20-104"></script>
+<script src="src/reminders.js?v=2026-12-20-104"></script>
+<script src="src/companion.js?v=2026-12-20-104"></script>
+<script src="src/ddragon.js?v=2026-12-20-104"></script>
+<script src="src/voice.js?v=2026-12-20-104"></script>
+<script src="src/app.js?v=2026-12-20-104"></script>
+</body></html>
